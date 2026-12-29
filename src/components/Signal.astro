@@ -1,0 +1,22 @@
+---
+interface Props { compact?: boolean }
+const { compact } = Astro.props;
+// Nine groups of close returns. Leave the final peak isolated in the trace.
+const samples = compact ? 104 : 408;
+const peaks = [.08, .16, .23, .35, .42, .49, .54, .62, .81];
+const bars = Array.from({ length: samples }, (_, i) => {
+  const x = i / samples;
+  const envelope = peaks.reduce((sum, peak, j) =>
+    sum + Math.exp(-Math.pow((x - peak) / (j === 8 ? .032 : .018), 2)) * (j === 8 ? 1 : .32 + .22 * Math.cos(j * 2)), 0);
+  const ripple = Math.sin(i * 197.47) ** 2 * .7 + .3;
+  return Math.round(2 + (6 + 90 * envelope) * ripple);
+});
+const path = (accent: boolean) => bars.map((h, i) => {
+  const highlighted = !compact && i/samples > .78 && i/samples < .84;
+  return highlighted === accent ? `M${3*i} ${50-h/2}v${h}` : '';
+}).join('');
+---
+<svg class:list={['signal', {compact}]} viewBox={`0 0 ${samples * 3} 100`} preserveAspectRatio="none" aria-hidden="true">
+  <path d={path(false)} stroke="currentColor" stroke-width={compact ? 1.65 : 1.25}/>
+  {!compact && <path d={path(true)} stroke="var(--red)" stroke-width="1.25"/>}
+</svg>

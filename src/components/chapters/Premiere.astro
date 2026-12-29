@@ -1,0 +1,25 @@
+---
+import {film} from '../../content/film';
+import Icon from '../Icon.astro';
+import Player from '../Player.astro';
+---
+<section class="premiere" id="trailer" aria-labelledby="preview">
+  <div class="projection">
+    <div class="film-line">
+      <h2 id="preview" class="micro kicker">Concept trailer</h2>
+      <span class="mono">00:{film.duration} &nbsp; / &nbsp; HD</span>
+    </div>
+    <Player/>
+    <div class="after-film">
+      <details>
+        <summary class="micro">Transcript</summary>
+        <p>Waves roll onto the rocks beneath a giant radio telescope. A lone operator looks out to sea. A relay clicks. A trace appears through radio static.</p>
+        <p>“Eight memories came from the past.” A low thud. A clear handprint surrounds the light on the wet glass. Received at 04:17:00.</p>
+        <p>“The ninth came from the future.” Recorded at 04:17:09. A metallic drone swells as Ira looks through the window. Her hand hits the exact spot on the glass. The light goes out. Silence.</p>
+        <p>The sea returns. “SONARA. The future remembers what we forget.”</p>
+      </details>
+      <a href={film.preview} class="text-link micro" download><Icon name="download"/> Download<span> MP4</span></a>
+    </div>
+    <p class="release-note">Sonara is a fictional short film. The concept trailer is the available release.</p>
+  </div>
+</section>

@@ -1,0 +1,24 @@
+---
+import {film} from '../../content/film';
+import Icon from '../Icon.astro';
+---
+<section id="story" class="story" aria-labelledby="story-title">
+  <div class="portrait">
+    <img src="/images/ira.webp" srcset="/images/ira-small.webp 960w, /images/ira.webp 1672w" sizes="(max-width: 550px) 320px, (max-width: 800px) 100vw, 57vw" loading="lazy" width="1672" height="941" alt="Ira watches the coastal beacon through rain-streaked glass."/>
+  </div>
+  <div class="story-copy">
+    <p class="kicker micro">The film</p>
+    <h2 id="story-title">Nine seconds<br/><em>early.</em></h2>
+    <div class="synopsis">
+      <p>At a coastal listening station, Ira Sen archives human memories as radio signals. Eight recordings arrive on her night shift. The ninth is her own, timestamped nine seconds in the future.</p>
+      <p>A handprint blooms on the cold window. Ira watches her fingers settle into it. As the gap between memory and event closes, she tries to make one choice the recording hasn’t already made for her.</p>
+    </div>
+    <dl class="details">
+      <div><dt class="micro">Genre</dt><dd>{film.genre}</dd></div>
+      <div><dt class="micro">Runtime</dt><dd>{film.length}</dd></div>
+      <div><dt class="micro">Language</dt><dd>English</dd></div>
+      <div><dt class="micro">Fictional premiere</dt><dd>{film.premiere}</dd></div>
+    </dl>
+    <a href={film.poster} class="text-link micro" download><Icon name="download"/> Download poster</a>
+  </div>
+</section>

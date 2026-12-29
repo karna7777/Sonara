@@ -1,0 +1,9 @@
+---
+import { film } from '../content/film';
+import Icon from './Icon.astro';
+---
+<a class="trailer-link" href="#trailer" data-watch>
+  <span class="play-ring"><Icon name="play"/></span>
+  <span class="micro" data-watch-label>Watch trailer</span>
+  <span class="duration">00:{film.duration}</span>
+</a>

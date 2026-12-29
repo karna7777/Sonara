@@ -1,0 +1,17 @@
+---
+import {film} from '../../content/film';
+import Icon from '../Icon.astro';
+---
+<section id="credits" class="credits" aria-labelledby="credit-title">
+  <div class="billing">
+    <p class="kicker micro">Fictional production credits</p>
+    <h2 id="credit-title">Behind <em>the signal.</em></h2>
+    <dl>
+      {film.credits.map(([role,name]) => <div><dt class="micro">{role}</dt><dd>{name}</dd></div>)}
+    </dl>
+  </div>
+  <a class="key-art" href={film.poster} download>
+    <img loading="lazy" src={film.poster} alt="Sonara release poster" width="1410" height="2505"/>
+    <span class="text-link micro">Download poster <Icon name="download"/></span>
+  </a>
+</section>

@@ -1,0 +1,20 @@
+---
+const shots = [
+  ['memory', '04:17:00', 'A print forms on the glass.', 'A wet handprint frames the red light on an empty window.'],
+  ['contact', '04:17:09', 'Her hand reaches it.', 'A hand eclipses the light, perfectly matching the print.'],
+];
+---
+<section class="unknown scene" id="unknown" aria-label="The unknown">
+  {shots.map(([name, time, text, alt]) => (
+    <figure class={name}>
+      <img src={`/images/${name}.webp`} srcset={`/images/${name}-small.webp 960w, /images/${name}.webp 1672w`} sizes="100vw" alt={alt} width="1672" height="941" loading="lazy"/>
+      <figcaption><span class="mono">{time}</span>{text}</figcaption>
+    </figure>
+  ))}
+  <div class="evidence" aria-hidden="true">
+    <p class="kicker micro">Station time</p>
+    <p class="timecode">04:17:<span id="seconds">00</span></p>
+    <div class="ticks">{Array.from({length:46}, (_,i) => <i class:list={{second: i%5===0}}></i>)}</div>
+    <p class="observation">A print forms on the glass.</p>
+  </div>
+</section>

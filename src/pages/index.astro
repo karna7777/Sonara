@@ -1,0 +1,39 @@
+---
+import {film} from '../content/film';
+import Header from '../components/Header.astro';
+import FrameSequence from '../components/FrameSequence.astro';
+import Story from '../components/chapters/Story.astro';
+import Premiere from '../components/chapters/Premiere.astro';
+import Credits from '../components/chapters/Credits.astro';
+import FinalTransmission from '../components/chapters/FinalTransmission.astro';
+import '../styles/base.css';
+import '../styles/sequence.css';
+import '../styles/release.css';
+import '../styles/player.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="theme-color" content="#080b0c"/>
+    <title>SONARA — A psychological sci-fi short film</title>
+    <meta name="description" content={film.description}/>
+    <meta property="og:title" content="SONARA — Concept trailer"/>
+    <meta property="og:description" content={film.description}/>
+    <meta property="og:image" content={Astro.site ? new URL('/images/sonara.jpg', Astro.site).href : '/images/sonara.jpg'}/>
+    <meta property="og:type" content="video.movie"/>
+    <link rel="icon" type="image/svg+xml" href="/sonara.svg"/>
+    <link rel="preload" href="/fonts/newsreader-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
+  </head>
+  <body>
+    <Header/>
+    <main>
+      <FrameSequence/>
+      <Story/>
+      <Premiere/>
+      <Credits/>
+      <FinalTransmission/>
+    </main>
+  </body>
+</html>
