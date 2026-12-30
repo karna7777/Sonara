@@ -1,0 +1,21 @@
+---
+import { movements } from '../art/performance/frame';
+import { clock } from '../scripts/media';
+import Icon from './Icon.astro';
+---
+<div class="movements" id="movements" hidden>
+  {movements.map(({name,start},i) => (
+    <section class="act" aria-label={name} inert>
+      <p class="small">Movement &nbsp;0{i+1}</p>
+      <h2>{name}</h2>
+      <button data-cue={start} data-name={name} aria-label={`Play ${name} from ${clock(start)}`}>
+        <span><Icon name="play"/><Icon name="pause"/></span><span data-cue-label>Play from {clock(start)}</span>
+      </button>
+    </section>
+  ))}
+  <nav class="index" aria-label="Explore the music">
+    {movements.map(({name})=>(
+      <a href={'#'+name.toLowerCase()}>{name}</a>
+    ))}
+  </nav>
+</div>

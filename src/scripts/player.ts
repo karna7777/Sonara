@@ -11,13 +11,35 @@ const mute = controls.querySelector<HTMLButtonElement>('[data-mute]')!;
 const repeat = controls.querySelector<HTMLButtonElement>('.repeat-control')!;
 const status = document.querySelector<HTMLElement>('.player-status')!;
 const clocks = document.querySelectorAll<HTMLElement>('[data-time]');
+const dockMute = document.querySelector<HTMLButtonElement>('.dock-mute')!;
+const cues = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cue]'));
+let currentCue: HTMLButtonElement | null = null;
 const dock = document.querySelector<HTMLElement>('.dock')!;
 let away = false;
 let activated = false;
 let pending: number | null = null;
 
 function showDock() {
-  dock.hidden = !(away && activated && !audio.ended);
+  const rootClasses = root.classList;
+  const hiddenPlayer = rootClasses.contains('immersive')
+    ? rootClasses.contains('watching') || rootClasses.contains('finale')
+    : away;
+  dock.hidden = !(hiddenPlayer && activated && !audio.ended);
+}
+function refreshCues() {
+  cues.forEach((cue) => {
+    const engaged = cue === currentCue && !audio.ended && !audio.error;
+    const playing = engaged && !audio.paused;
+    const from = clock(Number(cue.dataset.cue));
+    const action = playing ? 'Pause' : engaged ? 'Resume' : 'Play';
+    const name = cue.dataset.name;
+    const retry = cue === currentCue && !!audio.error;
+    const text = retry ? 'Retry ' + name : engaged ? action + ' ' + name : action + ' from ' + from;
+    const label = cue.querySelector('[data-cue-label]')!;
+    if (label.textContent !== text) label.textContent = text;
+    cue.classList.toggle('on', playing);
+    cue.setAttribute('aria-label', engaged || retry ? text : action + ' from ' + from + ' · ' + name);
+  });
 }
 function syncPlay() {
   const playing = !audio.paused && !audio.ended;
@@ -26,10 +48,18 @@ function syncPlay() {
     const label = playing ? 'Pause' : audio.ended ? 'Replay' : 'Play';
     button.setAttribute('aria-label', label + ' Forma');
   });
+  refreshCues();
   showDock();
 }
 function syncClock() {
   const time = pending ?? audio.currentTime;
+  if (currentCue) {
+    const end = Number(cues[cues.indexOf(currentCue) + 1]?.dataset.cue ?? seek.max);
+    if (time >= end || time < Number(currentCue.dataset.cue) - 0.5) {
+      currentCue = null;
+      refreshCues();
+    }
+  }
   seek.value = String(time);
   seek.setAttribute('aria-valuetext', clock(time) + ' of ' + clock(Number(seek.max)));
   controls.style.setProperty('--progress', Math.min(100, (100 * time) / Number(seek.max)) + '%');
@@ -39,8 +69,10 @@ function syncClock() {
 }
 function syncVolume() {
   const silent = audio.muted || audio.volume === 0;
-  mute.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
-  mute.classList.toggle('silent', silent);
+  for (const button of [mute, dockMute]) {
+    button.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
+    button.classList.toggle('silent', silent);
+  }
   gain.value = String(silent ? 0 : audio.volume);
   gain.setAttribute('aria-valuetext', Math.round(100 * gain.valueAsNumber) + '%');
 }
@@ -65,12 +97,27 @@ async function toggle() {
     if (!(error instanceof Error && error.name === 'AbortError')) failed();
   }
 }
+// A chapter link moves the camera. Only its explicit Play action moves the playhead.
+cues.forEach((cue) => {
+  cue.onclick = () => {
+    if (currentCue === cue && !audio.ended && !audio.error) return void toggle();
+    seek.value = cue.dataset.cue!;
+    seek.dispatchEvent(new Event('input'));
+    currentCue = cue;
+    refreshCues();
+    if (audio.paused) void toggle();
+  };
+});
 playButtons.forEach((button) => {
   button.onclick = toggle;
 });
+document.addEventListener('sonara:camera', showDock);
 audio.addEventListener('play', syncPlay);
 audio.addEventListener('pause', syncPlay);
-audio.addEventListener('ended', syncPlay);
+audio.addEventListener('ended', () => {
+  currentCue = null;
+  syncPlay();
+});
 audio.addEventListener('waiting', () => {
   if (!audio.paused) status.textContent = 'Loading…';
 });
@@ -101,6 +148,8 @@ audio.addEventListener('loadedmetadata', () => {
   syncClock();
 });
 seek.oninput = () => {
+  currentCue = null;
+  refreshCues();
   if (audio.readyState === 0) {
     // A scrub before first play should load the track without starting it.
     const initial = pending === null;
@@ -120,7 +169,7 @@ seek.onkeydown = (event) => {
   seek.valueAsNumber += event.key === 'ArrowRight' ? 5 : -5;
   seek.dispatchEvent(new Event('input'));
 };
-mute.onclick = () => {
+dockMute.onclick = mute.onclick = () => {
   const silent = audio.muted || audio.volume === 0;
   if (silent && audio.volume === 0) audio.volume = 0.7;
   audio.muted = !silent;

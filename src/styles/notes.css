@@ -4,14 +4,15 @@
   padding:clamp(110px,11vw,245px) var(--inset);
 }
 .edition { position:relative; display:flex; width:100%; isolation:isolate; }
-.edition img { width:80%; height:auto; box-shadow:0 25px 52px #0004, 15px 4px 28px #0007; }
+.edition > img { width:80%; height:auto; box-shadow:0 25px 52px #0004, 15px 4px 28px #0007; }
 .vinyl {
   position:absolute; inset:1% auto auto 21%; height:98%; aspect-ratio:1; z-index:-1;
   border-radius:50%; border:2px solid #42413f;
   background:
-    radial-gradient(circle,#090807 1%,#e63f24 1.2% 32%,#090807 32.3% 35%,transparent 36%),
-    repeating-radial-gradient(circle, #fff1 0 .5px, transparent .6px 2px),
-    repeating-conic-gradient(from 15deg,#0b0b0b,#363633 9%,#161513 16%,#080807 30%,#41403f 44%,#0b0b0b 50%);
+    radial-gradient(circle,transparent 0 31%,#09090ab0 32%,transparent 35%,#09090a40 68%,#080709 70%),
+    repeating-radial-gradient(circle,#10101040 0,#fffff320 .87px,#09090a20 1.7px,#10101040 2.65px),
+    repeating-radial-gradient(circle,transparent 0 9%,#ffffff0d 9.2% 9.5%,#09090988 9.6% 10%),
+    repeating-conic-gradient(from -25deg,#070707,#424342 6%,#191819 10%,#09080a 16%,#242321 21%,#0a0909 29%,#222226 38%,#0a0909 44%,#070707 50%);
   box-shadow:4px 14px 32px #0005;
 }
 @supports(animation-timeline:view()) {

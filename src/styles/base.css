@@ -151,7 +151,7 @@ h1 {
   .studio .art { width:min(113vw,76dvh); }
 }
 @media (max-width:360px) {
-  nav a:first-child {display:none;}
+  .mast nav a:first-child {display:none;}
   .art { width:min(109vw,52svh); top:33%; }
   .brand { gap:4px; font-size:14px; }
   .studio-tools { gap:4px; }

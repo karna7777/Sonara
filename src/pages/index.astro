@@ -1,5 +1,7 @@
 ---
 import {release} from '../content/release';
+import Movements from '../components/Movements.astro';
+import { movements } from '../art/performance/frame';
 import Header from '../components/Header.astro';
 import Artwork from '../components/Artwork.astro';
 import Player from '../components/Player.astro';
@@ -9,6 +11,7 @@ import Share from '../components/Share.astro';
 import '../styles/base.css';
 import '../styles/player.css';
 import '../styles/notes.css';
+import '../styles/performance.css';
 ---
 <!doctype html>
 <html lang="en">
@@ -27,27 +30,34 @@ import '../styles/notes.css';
   </head>
   <body>
     <main>
-      <section class="hero" id="listen" aria-labelledby="title">
-        <Header/>
-        <div class="track">
-          <div class="title-block">
-            <p class="small new"><span class="dot"></span>New single</p>
-            <h1 id="title">{release.title}</h1>
-            <p class="artist"><em>by</em> {release.artist}</p>
+      <div class="performance" id="listen">
+        {movements.map(({name,at})=>(
+          <span class="cue-anchor" id={name.toLowerCase()} style={`--at:${at}`} aria-hidden="true"></span>
+        ))}
+        <section class="hero" aria-labelledby="title">
+          <Header/>
+          <div class="track">
+            <div class="title-block">
+              <p class="small new"><span class="dot"></span>New single</p>
+              <h1 id="title">{release.title}</h1>
+              <p class="artist"><em>by</em> {release.artist}</p>
+            </div>
+            <Player/>
           </div>
-          <Player/>
-        </div>
-        <Artwork/>
-        <div class="hero-foot">
-          <a href="#about"><Icon name="down"/> Release details</a>
-          <button data-expand hidden><Icon name="expand"/> Art mode</button>
-        </div>
-      </section>
+          <Artwork/>
+          <Movements/>
+          <div class="hero-foot">
+            <a href="#about" data-explore><Icon name="down"/><span>Release details</span></a>
+            <button data-expand hidden><Icon name="expand"/> Art mode</button>
+          </div>
+        </section>
+      </div>
       <div class="below"><Notes/></div>
     </main>
-    <div class="dock" hidden>
+    <div class="dock" role="region" aria-label="Compact player" hidden>
       <button data-play aria-label="Play Forma"><Icon name="play"/><Icon name="pause"/></button>
       <a href="#listen">Forma <span data-time>0:00</span></a>
+      <button class="dock-mute" aria-label="Mute"><Icon name="volume"/><Icon name="muted"/></button>
     </div>
     <Share/>
   </body>

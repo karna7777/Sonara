@@ -1,5 +1,6 @@
 import { createRenderer, type Pose } from '../art/renderer';
 import { bands, clock, silver } from './media';
+import { configureJourney, shotAt, syncCamera } from './performance';
 import { duration, fps } from '../content/wave.json';
 
 const audio = document.querySelector('audio')!;
@@ -31,17 +32,19 @@ let baseX = 0;
 let baseY = 0;
 let quality = 1;
 let slowFrames = 0;
+let scrolling = false;
+let settle = 0;
 let preview: number | null = null;
 
 function schedule() {
   if (!request && visible && !document.hidden && renderer) request = requestAnimationFrame(draw);
 }
 function measure() {
+  configureJourney(!!renderer?.immersive && !reduced.matches);
+  if (!visible) syncCamera();
   size = Math.max(
     1,
-    Math.round(
-      Math.min(1600, canvas.clientWidth * Math.min(2, Math.max(1.35, devicePixelRatio))) * quality,
-    ),
+    Math.round(Math.min(1600, art.clientWidth * Math.min(2, Math.max(1.7, devicePixelRatio)))),
   );
   schedule();
 }
@@ -52,11 +55,14 @@ function draw(now: number) {
   const moving = !audio.paused && !reduced.matches;
   const easing = reduced.matches ? 1 : 1 - Math.exp(-dt / 85);
   previous = now;
-  // Slow GPUs get fewer pixels instead of falling behind the record.
-  if (moving && dt > 56 && dt < 250 && quality > 0.6 && ++slowFrames >= 12) {
-    slowFrames = 0;
-    quality *= 0.78;
-    measure();
+  // Adapt only while in motion. A pause or the end of a scroll restores full detail.
+  if (moving || scrolling) {
+    if (dt > 44 && dt < 280) slowFrames++;
+    else slowFrames = Math.max(0, slowFrames - 1);
+    if (slowFrames >= 5) {
+      quality = Math.max(0.52, quality * 0.78);
+      slowFrames = 0;
+    }
   }
   const time = reduced.matches ? 0 : (preview ?? audio.currentTime);
   const [low, mid, high] = bands(time, analysis, fps);
@@ -66,7 +72,14 @@ function draw(now: number) {
   model.silver = silver(time);
   model.rotation[0] += (targetX - model.rotation[0]) * easing;
   model.rotation[1] += (targetY - model.rotation[1]) * easing;
-  renderer.draw(model, size);
+  const shot = shotAt(time, analysis);
+  if (shot && shot.progress >= 0.96) return;
+  const frameSize = shot
+    ? Math.min(Math.max(shot.width, shot.height) * Math.min(1.6, devicePixelRatio), 1800)
+    : size;
+  const scale = moving || scrolling ? Math.max(quality, Math.min(1, 640 / frameSize)) : 1;
+  const pixels = Math.round(frameSize * scale);
+  renderer.draw(model, pixels, false, shot);
   still.hidden = true;
   const changing = Math.abs(targetX - model.rotation[0]) + Math.abs(targetY - model.rotation[1]) > 0.001;
   if (moving || changing) schedule();
@@ -208,11 +221,31 @@ if (renderer) {
 }
 const observer = new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
+  if (!visible) syncCamera();
   schedule();
 });
 observer.observe(art);
 const resize = new ResizeObserver(measure);
 resize.observe(art);
+resize.observe(document.querySelector('.hero')!);
+void document.fonts.ready.then(measure);
+resize.observe(document.querySelector('.edition')!);
+window.addEventListener('resize', measure);
+window.addEventListener(
+  'scroll',
+  () => {
+    if (!visible) return syncCamera();
+    if (!renderer || reduced.matches) return;
+    scrolling = true;
+    clearTimeout(settle);
+    settle = window.setTimeout(() => {
+      scrolling = false;
+      if (quality < 1 && audio.paused) schedule();
+    }, 140);
+    schedule();
+  },
+  { passive: true },
+);
 seek.addEventListener('input', () => {
   preview = seek.valueAsNumber;
   colorStill();
@@ -227,11 +260,14 @@ for (const name of ['play', 'pause', 'seeked', 'ended', 'loadedmetadata']) {
 }
 audio.addEventListener('timeupdate', colorStill);
 reduced.addEventListener('change', () => {
+  measure();
   colorStill();
   schedule();
 });
 document.addEventListener('visibilitychange', schedule);
 window.addEventListener('pagehide', (event) => {
+  clearTimeout(settle);
+  scrolling = false;
   cancelAnimationFrame(request);
   request = 0;
   if (event.persisted) return;
