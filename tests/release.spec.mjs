@@ -1,117 +1,188 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
-test('cover and deep links are silent and fit the viewport', async ({page}) => {
+const seekTo = (page, time) =>
+  page.locator('.wave input').evaluate((input, value) => {
+    input.valueAsNumber = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, time);
+
+test('initial visit and deep links are silent, responsive and download no music', async ({ page }) => {
   const media = [];
-  page.on('request', request => {
-    if (/\.(mp4|m4a)$/.test(request.url())) media.push(request.url());
+  page.on('request', (request) => {
+    if (request.url().endsWith('.mp3')) media.push(request.url());
   });
   await page.goto('/');
-  await expect(page.locator('h1')).toHaveText('Sonara');
-  await expect(page.locator('.arrival [data-watch]')).toBeInViewport();
-  await expect(page.locator('.sound')).toBeInViewport();
-  await expect(page.locator('video')).toHaveJSProperty('paused', true);
-  expect(media).toEqual([]);
-  await page.getByRole('link', {name: 'The film'}).click();
-  await expect(page.locator('#story h2')).toBeInViewport();
-  await page.getByRole('link', {name: 'Credits'}).click();
-  await expect(page.locator('#credit-title')).toBeInViewport();
-  await page.goto('/#trailer');
-  await expect(page.locator('video')).toBeInViewport();
-  await expect(page.locator('video')).toHaveJSProperty('paused', true);
-  for (const [width, height] of [[320,568],[390,844],[844,390],[768,1024],[1024,768],[1366,768]]) {
-    await page.setViewportSize({width,height});
+  await expect(page.locator('h1')).toHaveText('Forma');
+  await expect(page.locator('.artist')).toContainText('Sonara');
+  await expect(page.getByRole('button', { name: 'Play Forma' })).toBeInViewport();
+  await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+  for (const [width, height] of [
+    [320, 568],
+    [375, 667],
+    [390, 844],
+    [844, 390],
+    [768, 1024],
+    [1024, 768],
+    [1366, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect(page.locator('.transport')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.repeat-control')).toBeInViewport({ ratio: 1 });
   }
+  await page.locator('nav a[href="#about"]').click();
+  await expect(page.locator('.facts')).toBeInViewport();
+  // Load a fresh document at the fragment, as when opening a shared link.
+  await page.goto('about:blank');
+  await page.goto('/#credits');
+  await expect(page.locator('#credits h2')).toBeInViewport();
+  await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+  await page.getByText('Back to top').click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  expect(media).toEqual([]);
 });
 
-test('scroll reaches contact and reverses to the empty print', async ({page}) => {
+test('seek before play, keyboard, mute, repeat, end and replay', async ({ page, browserName }) => {
   await page.goto('/');
-  await page.locator('.explore').click();
-  await expect(page.locator('.transmission')).toHaveCSS('opacity', '1');
-  const scrub = position => page.evaluate(pos => {
-    const length = document.querySelector('.sequence').clientHeight - document.querySelector('.stage').clientHeight;
-    scrollTo(0, length * pos / 3);
-  }, position);
-  await scrub(2.95);
-  await expect(page.locator('#seconds')).toHaveText('09');
-  await expect(page.locator('.contact img')).toBeVisible();
-  await scrub(2);
-  await expect(page.locator('#seconds')).toHaveText('00');
-  await expect(page.locator('.contact img')).toBeHidden();
-  await expect(page.locator('.memory img')).toBeVisible();
-});
-
-test('sound, trailer, captions, transport, fullscreen and replay', async ({page, browserName}) => {
-  await page.goto('/');
-  const video = page.locator('video');
-  const audio = page.locator('audio');
-  await page.locator('.sound').click();
-  await expect(audio).toHaveJSProperty('paused', false);
-  await page.locator('.arrival [data-watch]').click();
-  await expect(audio).toHaveJSProperty('paused', true);
-  await expect(video).toBeInViewport();
-  await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0);
-  await page.locator('[data-toggle]').click();
-  await expect(video).toHaveJSProperty('paused', true);
-  await page.locator('[data-cc]').click();
-  await expect.poll(() => video.evaluate(el => el.textTracks[0].cues?.length)).toBe(6);
-  await page.locator('[data-mute]').click();
-  await expect(video).toHaveJSProperty('muted', true);
-  await page.locator('[data-mute]').click();
-  await expect(video).toHaveJSProperty('muted', false);
+  const music = page.locator('audio');
+  const play = page.locator('.transport');
+  const time = () => music.evaluate((a) => a.currentTime);
+  await seekTo(page, 60);
+  await expect.poll(time).toBeCloseTo(60, 0);
+  await expect(music).toHaveJSProperty('paused', true);
+  await page.locator('.wave input').press('ArrowRight');
+  await expect.poll(time).toBeCloseTo(65, 0);
+  await expect(page.locator('.wave input')).toHaveAttribute('aria-valuetext', '1:05 of 2:24');
+  await page.getByRole('button', { name: 'Mute', exact: true }).click();
+  await expect(music).toHaveJSProperty('muted', true);
   if (browserName === 'chromium') {
-    await expect(page.locator('.gain')).toHaveValue('1');
-    await page.locator('.gain').press('ArrowLeft');
-    await expect(video).toHaveJSProperty('volume', .95);
-    await page.locator('[data-expand]').click();
-    await expect(page.locator('.player')).toHaveClass(/expanded/);
-    await page.locator('[data-expand]').click();
-    await expect(page.locator('.player')).not.toHaveClass(/expanded/);
+    await page.locator('[data-mute]').focus();
+    await page.getByLabel('Volume').press('ArrowUp');
+    await expect(music).toHaveJSProperty('volume', 0.05);
+    await expect(music).toHaveJSProperty('muted', false);
+    await page.locator('[data-mute]').click();
   }
-  await page.locator('.seek').press('End');
-  await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(26);
-  await page.locator('.final [data-watch]').click();
-  await expect(video).toHaveJSProperty('paused', false);
-  await expect.poll(() => video.evaluate(el => el.currentTime)).toBeLessThan(10);
-  await page.getByRole('link', {name:'Credits'}).click();
-  await expect(video).toHaveJSProperty('paused', true);
+  await play.click();
+  await expect(play).toHaveAccessibleName('Pause Forma');
+  await expect.poll(time).toBeGreaterThan(65.1);
+  await play.click();
+  await expect(music).toHaveJSProperty('paused', true);
+  const repeat = page.getByRole('button', { name: 'Loop track' });
+  await repeat.click();
+  await expect(music).toHaveJSProperty('loop', true);
+  await seekTo(page, 143.6);
+  await play.click();
+  await expect.poll(time).toBeLessThan(5);
+  await repeat.click();
+  await seekTo(page, 143.6);
+  await expect(play).toHaveAccessibleName('Replay Forma');
+  await play.press('Space');
+  await expect(play).toHaveAccessibleName('Pause Forma');
+  await expect.poll(time).toBeLessThan(5);
+  await play.click();
 });
 
-test('reduced motion keeps the evidence and keyboard controls', async ({page}) => {
-  await page.emulateMedia({reducedMotion:'reduce'});
+test('the compact player controls the same performance from the credits', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.sequence')).not.toHaveClass(/directed/);
-  await expect(page.locator('figcaption')).toHaveCount(2);
-  await page.locator('.arrival [data-watch]').focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('video')).toHaveJSProperty('paused',false);
-  await page.keyboard.press('Space');
-  await expect(page.locator('video')).toHaveJSProperty('paused',true);
+  await page.locator('[data-mute]').click();
+  await page.locator('.transport').click();
+  await page.locator('nav a[href="#credits"]').click();
+  await expect(page.locator('#credits h2')).toBeInViewport();
+  const dock = page.locator('.dock');
+  await expect(dock).toBeInViewport();
+  await dock.locator('button').click();
+  await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+  await dock.locator('a').click();
+  await expect(dock).toBeHidden();
+  await expect(page.locator('.transport')).toBeInViewport();
 });
 
-test('native release page works without scripts', async ({browser, baseURL}) => {
-  const page = await browser.newPage({javaScriptEnabled:false});
-  await page.goto(baseURL);
-  await page.locator('.arrival [data-watch]').click();
-  await expect(page.locator('video[controls]')).toBeInViewport();
-  await expect(page.locator('.contact figcaption')).toBeVisible();
-  for (const link of await page.locator('[download]').all()) {
-    const response = await page.request.get(new URL(await link.getAttribute('href'), baseURL).href);
-    expect(response.ok()).toBeTruthy();
-    expect((await response.body()).length).toBeGreaterThan(100000);
+test('art mode, rotation, timed frame export and keyboard exit', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-expand]').click();
+  await expect(page.locator('[data-exit]')).toBeFocused();
+  await expect(page.locator('.transport')).toBeInViewport();
+  const canvas = page.locator('canvas');
+  if (await canvas.isVisible()) {
+    await canvas.press('ArrowRight');
+    await canvas.press('Home');
+    await seekTo(page, 65);
+    await expect.poll(() => page.locator('audio').evaluate((a) => a.currentTime)).toBeCloseTo(65, 0);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('[data-save]').click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('Sonara-Forma-1-05.png');
+    const bytes = await readFile(await download.path());
+    expect(bytes.readUInt32BE(16)).toBe(2000);
+    expect(bytes.readUInt32BE(20)).toBe(2000);
+    expect(bytes.length).toBeGreaterThan(200000);
+  } else {
+    await expect(page.locator('.studio-tools a')).toBeVisible();
   }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-expand]')).toBeFocused();
+  await expect(page.locator('.title-block')).toBeVisible();
+});
+
+test('sharing and real local release downloads', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-share]').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByLabel('Release link')).toHaveValue(page.url());
+  await page.locator('[data-copy]').click();
+  await expect(page.locator('dialog [role=status]')).toHaveText(/Link copied|Copy the selected link/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  for (const name of ['forma.mp3', 'forma-cover.jpg']) {
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('.downloads a[href$="' + name + '"]').click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(name);
+    expect(await download.failure()).toBeNull();
+  }
+});
+
+test('WebGL fallback and reduced motion preserve the cover and controls', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : original.call(this, type, ...args);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('.still')).toBeVisible();
+  await expect(page.locator('canvas')).toBeHidden();
+  await page.locator('[data-expand]').click();
+  await expect(page.locator('.studio-tools a')).toBeVisible();
+  await seekTo(page, 65);
+  await expect(page.locator('.still')).toHaveCSS('filter', 'none');
+  await page.locator('[data-exit]').click();
+  await expect(page.locator('.transport')).toBeInViewport();
+});
+
+test('no JavaScript exposes native playback and the release links', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto('/');
+  await expect(page.locator('audio[controls]')).toBeVisible();
+  await expect(page.locator('.controls')).toBeHidden();
+  await expect(page.locator('.still')).toBeVisible();
+  await expect(page.locator('.downloads a')).toHaveCount(2);
   await page.close();
 });
 
-test('share fallback exposes a usable deep link and the poster downloads', async ({page}) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'share', {value: undefined});
-    Object.defineProperty(navigator, 'clipboard', {value: undefined});
-  });
-  await page.goto('/#final');
-  await page.locator('[data-share]').click();
-  await expect(page.getByRole('textbox', {name:'Copy trailer link'})).toHaveValue(new URL('#trailer', page.url()).href);
-  const download = page.waitForEvent('download');
-  await page.locator('.key-art').click();
-  expect((await download).suggestedFilename()).toBe('sonara-poster.jpg');
+test('a failed request can be retried without reloading the page', async ({ page }) => {
+  await page.route('**/forma.mp3', (route) => route.abort());
+  await page.goto('/');
+  await page.locator('[data-mute]').click();
+  await page.locator('.transport').click();
+  await expect(page.locator('.player-status')).toContainText('Try again');
+  await expect(page.locator('.transport')).toHaveAccessibleName('Play Forma');
+  await page.unroute('**/forma.mp3');
+  await page.locator('.transport').click();
+  await expect.poll(() => page.locator('audio').evaluate((el) => el.currentTime), {timeout: 15000}).toBeGreaterThan(0.1);
+  await expect(page.locator('.player-status')).toBeEmpty();
 });
