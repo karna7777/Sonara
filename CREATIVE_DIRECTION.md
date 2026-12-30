@@ -23,13 +23,14 @@ The opening composition doubles as the first shot of a continuous camera move. T
 | Position | Action |
 | --- | --- |
 | Opening | Keep the player and artwork immediately available. Scrolling brings the sculpture to the center, unwinds its folds and opens a view through its rim. |
-| Pulse · 0:17 | The camera passes through the cover and travels over vermilion fabric. The low sun sits opposite the title. |
-| Drift · 0:52 | The camera turns. An eclipse cools the surface to silver. The italic title crosses to the opposite side, leaving the corona clear. |
-| Reprise · 1:18 | Amber light returns. The record eclipses the sun and follows an arc into the original sleeve, where the release notes take over. |
+| Pulse · 0:17 | The camera passes through the cover and travels over vermilion fabric. Each attack lights the atmosphere around the sun and then the ridges, from back to front. |
+| Drift · 0:52 | The camera turns. An eclipse cools the surface to silver. The strings draw long folds and fine threads of light around the corona. The italic title crosses to the opposite side. |
+| Reprise · 1:18 | Amber light returns. The existing shadow takes on grooves, a glossy finish and a rotating label, then slips into its sleeve. |
+| Closing print | After the credits, the opening waveform wraps into a ring around the title. The inner edge recalls the first view through the cover. Play from start brings the listener back to the opening note. |
 
-The vertical camera path is native scroll in both directions. The three titles are listening cues. A navigation link changes the view and **Play from** changes the audio time. Before playback, scroll position samples the recorded energies between cues, without requesting the MP3. During playback, bass lifts the surface, the middle band bends the crests and treble brings out small reflections and suspended particles. The colors and the eclipse follow scroll position.
+The vertical camera path is native scroll in both directions. The three titles are listening cues. A navigation link changes the view and **Play from** changes the audio time. Underline the scene in view. Name the actual passage in the compact player, including Intro before the first cue. Before playback, scroll position samples the recorded energies between cues, without requesting the MP3. During playback, bass lifts the surface, the middle band bends the crests and treble brings out small reflections and suspended particles. The colors and the eclipse follow scroll position.
 
-Use the same canvas and depth buffer through the transition. The landscape is a perspective grid with more geometry near the camera. The recording supplies a one-dimensional texture along its depth. The vinyl is one HTML element positioned relative to the sleeve, transformed to track the projected sun until it comes to rest. On phones, center the sun above the chapter name and keep the controls reachable with one hand.
+Use the same canvas and depth buffer through the transition. The landscape is a perspective grid with more geometry near the camera. The recording supplies a one-dimensional texture along its depth. The vinyl is one HTML element positioned relative to the sleeve, transformed to track the projected sun until it comes to rest. Keep the projected moon and the record aligned until the disc begins its descent. Complete the lateral move before the drop. Reveal the notes only once the computed disc edge clears the text column, in either direction. On phones, center the sun above the chapter name and keep the controls reachable with one hand.
 
 Reduced motion, very short windows and devices without WebGL 2 get a shorter triptych of playable prints. Keep the level of detail adaptive during motion. At rest, draw a sharp final frame and sleep.
 
@@ -46,6 +47,10 @@ Each seek should land on the same pose at the same time and rotation. Five cycle
 | High pass at 4500 Hz | Intensity of highlights across the grooves |
 | Time within the string passage | Blend from vermilion to silver and back |
 | Drag, arrow keys, reset | Rotate the model about two axes or restore the authored view |
+
+The landscape uses a texture derived from the same measurements. For each tenth of a second, keep the strongest bass, midrange and attack. Calculate attacks from the increase in bass and treble so sustained notes leave room for percussion. Sample past points at increasing delays across the sky and from the horizon to the foreground. Seeking restores the corresponding wave without waiting for a simulation to catch up.
+
+The closing print interpolates six strands between each of the 116 waveform samples. Rasterize once at the display size and rotate the print from the media clock. One turn lasts exactly one song. Keep it stationary for reduced motion.
 
 The listener can stop the track, find a pose on the waveform and save it in Art mode. Render the print from the mesh at 2000 × 2000, with title and timestamp in opposite corners. The player and page controls stay outside the print.
 

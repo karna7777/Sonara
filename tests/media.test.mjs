@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { framing, movements, scoreTime } from '../src/art/performance/frame.ts';
-import { bands, clock, silver } from '../src/scripts/media.ts';
+import {
+  framing,
+  landing,
+  movements,
+  playingMovement,
+  scoreTime,
+} from '../src/art/performance/frame.ts';
+import { bands, clock, scoreTexture, silver } from '../src/scripts/media.ts';
 
 test('time labels use minutes and seconds, including before metadata loads', () => {
   assert.equal(clock(NaN), '0:00');
@@ -56,5 +62,44 @@ test('the disc fits both axes clear of the masthead throughout the flight', () =
       assert.ok(cx * w - radius * h > 0 && cx * w + radius * h < w);
       assert.ok(eclipse >= 0 && eclipse <= 1);
     }
+  }
+});
+
+test('the listening label follows the playhead through all cue boundaries', () => {
+  assert.equal(playingMovement(0), 'Intro');
+  assert.equal(playingMovement(16.999), 'Intro');
+  for (const { start, name } of movements) assert.equal(playingMovement(start), name);
+  assert.equal(playingMovement(61), 'Drift');
+  assert.equal(playingMovement(94), 'Reprise');
+  assert.equal(playingMovement(144), 'Reprise');
+});
+
+test('the terrain carries attacks from the master, with silence before the returning kick', () => {
+  const map = scoreTexture(readFileSync('public/media/forma.bin'), 30);
+  assert.equal(map.length, 1440 * 3);
+  assert.equal(map[782 * 3 + 2], 0);
+  assert.ok(Math.max(map[785 * 3 + 2], map[786 * 3 + 2]) >= 200);
+  assert.deepEqual(scoreTexture(new Uint8Array(), 30), new Uint8Array());
+});
+
+test('the moon and record coincide before descent and land at the exact sleeve center', () => {
+  for (const [w, h] of [
+    [1251, 848],
+    [390, 666],
+    [320, 568],
+    [844, 390],
+    [1024, 768],
+    [433, 938],
+  ]) {
+    const target = [w * 0.35, h * 0.4, w * 0.32];
+    for (const p of [0.65, 0.675, 0.71, 0.745, 0.78]) {
+      const { cx, cy, radius } = framing(p, w, h);
+      const { center, elevation, diameter } = landing(p, w, h, ...target);
+      assert.equal(cx * w, center);
+      assert.equal((1 - cy) * h, elevation);
+      assert.equal(radius * 2 * h, diameter);
+    }
+    const { center, elevation, diameter } = landing(1, w, h, ...target);
+    assert.deepEqual([center, elevation, diameter], target);
   }
 });

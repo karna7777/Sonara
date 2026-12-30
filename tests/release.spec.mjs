@@ -7,7 +7,9 @@ const seekTo = (page, time) =>
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }, time);
 
-test('initial visit and deep links are silent, responsive and download no music', async ({ page }) => {
+test('initial visit and deep links are silent, responsive and download no music', async ({
+  page,
+}) => {
   const media = [];
   page.on('request', (request) => {
     if (request.url().endsWith('.mp3')) media.push(request.url());
@@ -103,12 +105,14 @@ test('art mode, rotation, timed frame export and keyboard exit', async ({ page }
   await page.locator('[data-expand]').click();
   await expect(page.locator('[data-exit]')).toBeFocused();
   await expect(page.locator('.transport')).toBeInViewport();
-  const canvas = page.locator('canvas');
+  const canvas = page.locator('canvas.sculpture');
   if (await canvas.isVisible()) {
     await canvas.press('ArrowRight');
     await canvas.press('Home');
     await seekTo(page, 65);
-    await expect.poll(() => page.locator('audio').evaluate((a) => a.currentTime)).toBeCloseTo(65, 0);
+    await expect
+      .poll(() => page.locator('audio').evaluate((a) => a.currentTime))
+      .toBeCloseTo(65, 0);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('[data-save]').click(),
@@ -132,7 +136,9 @@ test('sharing and real local release downloads', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByLabel('Release link')).toHaveValue(page.url());
   await page.locator('[data-copy]').click();
-  await expect(page.locator('dialog [role=status]')).toHaveText(/Link copied|Copy the selected link/);
+  await expect(page.locator('dialog [role=status]')).toHaveText(
+    /Link copied|Copy the selected link/,
+  );
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   for (const name of ['forma.mp3', 'forma-cover.jpg']) {
@@ -155,7 +161,7 @@ test('WebGL fallback and reduced motion preserve the cover and controls', async 
   });
   await page.goto('/');
   await expect(page.locator('.still')).toBeVisible();
-  await expect(page.locator('canvas')).toBeHidden();
+  await expect(page.locator('canvas.sculpture')).toBeHidden();
   await page.locator('[data-expand]').click();
   await expect(page.locator('.studio-tools a')).toBeVisible();
   await seekTo(page, 65);
@@ -228,14 +234,18 @@ test('the camera is reversible, scene links stay silent and only play buttons se
   await expect(page.locator('.transport')).toBeVisible();
 });
 
-test('reduced motion keeps a compact set of playable prints and native scrolling', async ({ page }) => {
+test('reduced motion keeps a compact set of playable prints and native scrolling', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('html')).not.toHaveClass(/immersive/);
   await page.locator('[data-explore]').click();
   await expect(page.locator('.act')).toHaveCount(3);
   await page.locator('[data-cue="78"]').click();
-  await expect.poll(() => page.locator('audio').evaluate((el) => el.currentTime)).toBeGreaterThan(78);
+  await expect
+    .poll(() => page.locator('audio').evaluate((el) => el.currentTime))
+    .toBeGreaterThan(78);
   await page.locator('[data-cue="78"]').click();
   await expect(page.locator('audio')).toHaveJSProperty('paused', true);
 });
@@ -249,4 +259,155 @@ test('a narrow phone can visit each movement from a silent deep link', async ({ 
     await expect(links.getByRole('link', { name })).toBeInViewport({ ratio: 1 });
   }
   await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+});
+
+test('the listening label is independent of the scene and the ending restarts the single', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('[data-mute]').click();
+  await page.locator('.transport').click();
+  await page.locator('.transport').click();
+  await seekTo(page, 94);
+  await page.locator('[data-explore]').click();
+  await expect
+    .poll(() => page.locator('#pulse').evaluate((el) => Math.abs(el.getBoundingClientRect().top)))
+    .toBeLessThan(1);
+  await expect(page.locator('.act[aria-label="Pulse"]')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.index [aria-current]')).toHaveText('Pulse');
+  await expect(page.locator('.dock [data-movement]')).toHaveText('Reprise');
+  await expect(page.locator('.dock [data-time]')).toHaveText('1:34');
+  await expect(page.locator('.dock [data-state]')).toHaveText('Paused');
+  await page.locator('[data-cue="17"]').click();
+  await expect(page.locator('.dock [data-movement]')).toHaveText('Pulse');
+  await expect(page.locator('.dock [data-state]')).toHaveText('Playing');
+  await page.locator('.mast nav [href="#credits"]').click();
+  await expect(page.locator('#credits h2')).toBeInViewport({ ratio: 1 });
+  const restart = page.getByRole('button', { name: 'Forma Play from start' });
+  await restart.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.locator('audio')).toHaveJSProperty('paused', false);
+  await expect(page.locator('audio')).toHaveJSProperty('muted', true);
+  await expect.poll(() => page.locator('audio').evaluate((a) => a.currentTime)).toBeLessThan(6);
+});
+
+test('the liner stays clear of the record throughout the landing and on reversal', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/immersive/);
+  for (const [width, height] of [
+    [1251, 848],
+    [900, 900],
+    [1366, 640],
+    [390, 666],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const collisions = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const box = document.querySelector('.below');
+      const liner = document.querySelector('.liner');
+      const vinyl = document.querySelector('.vinyl');
+      const overlap = [];
+      for (const at of [85, 88, 89, 90, 91, 92, 93, 95, 98, 100, 94, 91, 89]) {
+        scrollTo({ top: Math.round((box.offsetTop * at) / 100), behavior: 'instant' });
+        await frame();
+        await frame();
+        const text = liner.getBoundingClientRect();
+        const cover = vinyl.getBoundingClientRect();
+        const transform = new DOMMatrixReadOnly(getComputedStyle(vinyl).transform);
+        const radius = (vinyl.offsetWidth * Math.hypot(transform.a, transform.b)) / 2;
+        const x = cover.left + cover.width / 2;
+        const y = cover.top + cover.height / 2;
+        if (
+          Number(getComputedStyle(liner).opacity) > 0 &&
+          text.left < x + radius &&
+          text.top < y + radius
+        )
+          overlap.push(at);
+      }
+      return overlap;
+    });
+    expect(collisions, 'record overlaps text at width ' + width).toEqual([]);
+  }
+});
+
+test('small touch screens retain the release links, the current cue and the full footer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  const mast = page.locator('.mast nav');
+  await expect(mast.locator('a[href="#about"]')).toBeInViewport({ ratio: 1 });
+  await page.locator('[data-mute]').click();
+  await page.locator('[data-explore]').click();
+  await expect
+    .poll(() => page.locator('#pulse').evaluate((el) => Math.abs(el.getBoundingClientRect().top)))
+    .toBeLessThan(1);
+  await expect(page.locator('.act[aria-label="Pulse"]')).toHaveCSS('opacity', '1');
+  await page.locator('[data-cue="17"]').click();
+  await expect(page.locator('.dock')).toBeVisible();
+  const sizes = await page.locator('.index a, .dock :is(button, a)').evaluateAll((elements) =>
+    elements.map((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
+  for (const { x, width, height } of sizes) {
+    expect(width).toBeGreaterThanOrEqual(44);
+    expect(height).toBeGreaterThanOrEqual(44);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(320);
+  }
+  expect(sizes[2].x + sizes[2].width).toBeLessThan(sizes[3].x);
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect(page.locator('footer a')).toBeInViewport({ ratio: 1 });
+  const bottom = await page.locator('footer a').evaluate((el) => el.getBoundingClientRect().bottom);
+  const top = await page.locator('.dock').evaluate((el) => el.getBoundingClientRect().top);
+  expect(bottom).toBeLessThan(top);
+});
+
+test('a movement link still reaches a playable print in reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 666 });
+  await page.goto('/#drift');
+  await expect(page.locator('.act[aria-label="Drift"]')).toBeInViewport({ ratio: 0.95 });
+  await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+});
+
+test('a failed movement load retries from its own cue', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/forma.mp3', (route) => route.abort());
+  await page.goto('/');
+  const cue = page.locator('[data-cue="52"]');
+  await cue.click();
+  await expect(cue).toHaveAccessibleName('Retry Drift');
+  await page.unroute('**/forma.mp3');
+  await cue.click();
+  await expect(cue).toHaveAccessibleName('Pause Drift');
+  await expect.poll(() => page.locator('audio').evaluate((a) => a.currentTime)).toBeGreaterThan(52);
+});
+
+test('the compact player never covers replay when the closing print enters', async ({ page }) => {
+  await page.setViewportSize({ width: 1251, height: 848 });
+  await page.goto('/');
+  await seekTo(page, 94);
+  await page.locator('.mast nav [href="#credits"]').click();
+  const restart = page.locator('[data-restart]');
+  await expect(restart).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.dock')).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { right } = document.querySelector('.dock').getBoundingClientRect();
+        const { left } = document.querySelector('[data-restart]').getBoundingClientRect();
+        return left - right;
+      }),
+    )
+    .toBeGreaterThan(12);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect(restart).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('footer a')).toBeInViewport({ ratio: 1 });
 });
