@@ -61,3 +61,39 @@ dialog p { font-size:14px; min-height:22px; margin-top:12px; }
   dialog { padding:48px 24px 20px; }
   dialog h2 { font-size:38px; }
 }
+.credits dd a { gap:6px; margin-block:-12px; }
+.credits dd a:hover { color:#ff795b; }
+.credits dd svg { width:1em; }
+.downloads a:first-child { border-bottom:1px solid #ff795b; }
+
+/* The record opens back into a print of the song. */
+.coda {
+  display:grid; place-items:center; height:clamp(384px,44vw,800px);
+  overflow:clip; position:relative; isolation:isolate; margin-block:-2vw 3vw;
+}
+.coda canvas {
+  position:absolute; height:100%; width:auto; aspect-ratio:1; z-index:-1; pointer-events:none;
+  transform:scaleX(1.58) rotate(var(--angle,0deg));
+}
+.coda button { flex-direction:column; justify-content:center; gap:9px; }
+.coda button span:first-child {
+  font:360 clamp(48px,6.5vw,124px)/.86 var(--serif); letter-spacing:-.055em;
+}
+.coda button span:last-child {
+  display:flex; align-items:center; gap:9px; font-size:var(--small); transition:color .28s;
+}
+.coda svg { width:1em; height:1em; }
+.coda button:is(:hover,:focus-visible) span:last-child { color:#ff795b; }
+@media(max-width:600px) {
+  .coda { margin:0 0 7vw; height:100vw; }
+  .coda canvas { transform:scaleX(1.05) rotate(var(--angle,0deg)); }
+  .coda button span:first-child { font-size:10vw; }
+  .coda button span:last-child { font-size:12px; gap:5px; }
+}
+@media (max-height:510px) and (orientation:landscape) {
+  .coda { height:max(232px,calc(100svh - 128px)); margin:0; }
+  .coda canvas { transform:scaleX(1.58) rotate(var(--angle,0deg)); }
+  .coda button span:first-child { font-size:clamp(32px,10svh,54px); }
+  .coda button span:last-child { font-size:12px; }
+  .below footer { padding-block:9px calc(72px + env(safe-area-inset-bottom)); }
+}

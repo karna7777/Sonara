@@ -15,7 +15,7 @@ import {release} from '../content/release';
   <div class="liner">
     <h2 class="small" id="notes-title">About the single</h2>
     <p class="intro">A single pluck, suspended. <em>Then the rhythm takes shape.</em></p>
-    <p>Forma moves from glassy, isolated notes into a shuffle of percussion and strings. The cover moves with it. Bass opens the folds, the strings twist them, and the highest notes catch the light.</p>
+    <p>Seventeen seconds in, the drums catch up with the melody. Then the ground falls away, leaving only strings. When the beat comes back, you can still hear that first pluck in the spaces between.</p>
     <dl class="facts">
       <div><dt>Released</dt><dd>{release.released}</dd></div>
       <div><dt>Genre</dt><dd>{release.genre}</dd></div>
@@ -34,8 +34,19 @@ import {release} from '../content/release';
       <div><dt>Artist project</dt><dd>Sonara</dd></div>
       <div><dt>Music generation</dt><dd>OpenAI Sound</dd></div>
       <div><dt>Cover &amp; motion</dt><dd>Custom WebGL sculpture</dd></div>
+      <div><dt>Design &amp; development</dt><dd><a href="https://github.com/karna7777/Sonara">Supreet <Icon name="outward"/></a></dd></div>
     </dl>
-    <p>Forma is an original AI-assisted instrumental released under the Sonara project name.</p>
+    <p>Forma is an original instrumental created for the Sonara project with OpenAI Sound.</p>
   </div>
 </section>
+<div class="coda" hidden>
+  <canvas width="800" height="800" aria-hidden="true"></canvas>
+  <button data-restart>
+    <span>Forma</span>
+    <span><Icon name="play"/> Play from start</span>
+  </button>
+</div>
+<script>
+  import '../scripts/coda';
+</script>
 <footer><span class="small">Sonara &nbsp; / &nbsp; {release.year}</span><a href="#listen">Back to top <Icon name="up"/></a></footer>

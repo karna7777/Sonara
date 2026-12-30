@@ -116,6 +116,7 @@ canvas.onpointerdown = (event) => {
   if (event.button || drag) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
   canvas.setPointerCapture(event.pointerId);
+  art.classList.add('turned');
 };
 canvas.onpointermove = (event) => {
   if (drag && drag.id === event.pointerId) {

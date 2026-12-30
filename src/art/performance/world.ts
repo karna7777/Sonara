@@ -1,3 +1,5 @@
+import { fps, duration } from '../../content/wave.json';
+import { scoreTexture } from '../../scripts/media';
 import { link } from '../program';
 import { framing, smooth } from './frame';
 import plane from './sky.vert?raw';
@@ -17,6 +19,7 @@ export interface Shot {
   left: number;
   top: number;
   time: number;
+  at: number;
   motion: [number, number, number];
   analysis: Uint8Array;
 }
@@ -41,18 +44,18 @@ export function landscape(gl: WebGL2RenderingContext) {
     passes.forEach((pass) => gl.deleteProgram(pass?.program ?? null));
     return null;
   }
-  function texture(unit: number, values: Uint8Array, width: number) {
+  function texture(unit: number, values: Uint8Array, width: number, rgb = false) {
     const map = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, map);
     gl.texImage2D(
       gl.TEXTURE_2D,
       0,
-      gl.R8,
+      rgb ? gl.RGB8 : gl.R8,
       width,
-      values.length / width,
+      rgb ? 1 : values.length / width,
       0,
-      gl.RED,
+      rgb ? gl.RGB : gl.RED,
       gl.UNSIGNED_BYTE,
       values,
     );
@@ -68,31 +71,29 @@ export function landscape(gl: WebGL2RenderingContext) {
     }),
     256,
   );
-  const spectrum = texture(1, new Uint8Array(1080), 1080);
+  const length = duration * 10;
+  const spectrum = texture(1, new Uint8Array(length * 3), length, true);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   let loaded: Uint8Array | null = null;
   function score(analysis: Uint8Array) {
-    if (!analysis.length || loaded === analysis) return;
-    // A 1D texture lets consecutive ridges carry different moments of the recording.
-    const samples = Uint8Array.from(
-      { length: 1080 },
-      (_, i) => analysis[Math.floor((i / 1080) * Math.floor(analysis.length / 3)) * 3],
-    );
+    if (analysis.length !== duration * fps * 3 || loaded === analysis) return;
+    const samples = scoreTexture(analysis, fps);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, spectrum);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, samples.length, 1, gl.RED, gl.UNSIGNED_BYTE, samples);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, length, 1, gl.RGB, gl.UNSIGNED_BYTE, samples);
     loaded = analysis;
   }
   return {
     draw(shot: Shot, diameter: number) {
       const { progress: p, width, height, time, motion } = shot;
-      const { cx, cy, radius, eclipse, dawn, portrait } = framing(p, width, height);
+      const { cx, cy, radius, eclipse, dawn, portrait, cold } = framing(p, width, height);
       const w = gl.drawingBufferWidth,
         h = gl.drawingBufferHeight;
       const coarse = w * h < 520000;
       const cols = Math.min(240, Math.max(90, Math.ceil(w * 0.156)));
       const rows = Math.min(202, Math.max(95, Math.ceil(h * 0.211)));
-      // Follow the scroll dolly and add a little current on the music clock.
-      const travel = p * 22 + Math.sin(time * 0.18) * 0.6;
+      // Let the terrain flow under the camera without shifting the horizon on a seek.
+      const travel = p * 22 + Math.sin(time * 0.18) * 0.32;
       function use(pass: NonNullable<typeof air>) {
         gl.useProgram(pass.program);
         const u = pass.uniform;
@@ -105,6 +106,8 @@ export function landscape(gl: WebGL2RenderingContext) {
         gl.uniform1f(u('portrait'), portrait);
         gl.uniform1f(u('eclipse'), eclipse);
         gl.uniform1f(u('dawn'), dawn);
+        gl.uniform1f(u('cold'), cold);
+        gl.uniform2f(u('score'), shot.at, 1 / duration);
         gl.uniform1i(u('noiseMap'), 0);
         gl.uniform1i(u('spectrum'), 1);
       }

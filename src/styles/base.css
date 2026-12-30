@@ -151,7 +151,7 @@ h1 {
   .studio .art { width:min(113vw,76dvh); }
 }
 @media (max-width:360px) {
-  .mast nav a:first-child {display:none;}
+  :root { --edge:4.5vw; }
   .art { width:min(109vw,52svh); top:33%; }
   .brand { gap:4px; font-size:14px; }
   .studio-tools { gap:4px; }
@@ -176,4 +176,19 @@ h1 {
 @media (prefers-reduced-motion:reduce) {
   :root { scroll-behavior:auto; }
   *,*::before,*::after { transition:none!important; animation:none!important; }
+}
+.turn-hint {
+  position:absolute; bottom:5%; left:50%; transform:translateX(-50%);
+  font-size:10px; color:#504942; pointer-events:none; opacity:0; white-space:nowrap;
+}
+.studio .turn-hint,.travelling .turn-hint,.turned .turn-hint { display:none; }
+.art:has(canvas:focus-visible) .turn-hint { opacity:1; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .art:has(canvas:hover) .turn-hint { animation:hint 3s var(--ease) .22s; }
+  @keyframes hint { 0%,100%{opacity:0; translate:0 4px} 16%,76%{opacity:1; translate:0 0} }
+}
+@media (max-width:800px) and (orientation:portrait), (max-aspect-ratio: 9/10) {
+  .mast nav a { min-width:44px; justify-content:center; }
+  .mast nav { gap:clamp(6px,2.9vw,24px); }
+  .turn-hint { bottom:7%; }
 }

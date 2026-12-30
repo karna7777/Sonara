@@ -30,7 +30,7 @@ import '../styles/performance.css';
   </head>
   <body>
     <main>
-      <div class="performance" id="listen">
+      <div class="performance" id="listen" tabindex="-1">
         {movements.map(({name,at})=>(
           <span class="cue-anchor" id={name.toLowerCase()} style={`--at:${at}`} aria-hidden="true"></span>
         ))}
@@ -56,7 +56,10 @@ import '../styles/performance.css';
     </main>
     <div class="dock" role="region" aria-label="Compact player" hidden>
       <button data-play aria-label="Play Forma"><Icon name="play"/><Icon name="pause"/></button>
-      <a href="#listen">Forma <span data-time>0:00</span></a>
+      <a href="#listen" title="Return to the full player">
+        <span class="now"><span data-state>Paused</span><span data-movement>Intro</span></span>
+        <span data-time>0:00</span>
+      </a>
       <button class="dock-mute" aria-label="Mute"><Icon name="volume"/><Icon name="muted"/></button>
     </div>
     <Share/>

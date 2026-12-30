@@ -3,15 +3,15 @@ audio[controls] { max-width:100%; }
 .controls { display:flex; align-items:center; gap:clamp(16px,1.75vw,44px); }
 .transport, .dock button {
   display:grid; place-items:center; flex:none; width:clamp(60px,5.2vw,105px); aspect-ratio:1; color:var(--paper); background:var(--ink); border-radius:50%;
-  transition:background .3s, scale .36s var(--ease);
+  transition:background .3s, box-shadow .36s var(--ease);
 }
 .transport svg { width:35%; height:auto; }
 .transport .play { margin-left:4%; }
 .transport:focus-visible, .dock button:focus-visible { outline-color:var(--ink); }
 @media(hover:hover) {
-  .transport:hover, .dock button:hover { scale:1.055; background:#d93919; }
+  .transport:hover, .dock button:hover { box-shadow:0 0 0 2px #d93919; background:#d93919; }
 }
-.transport:active { scale:.94; }
+.transport:active svg { scale:.9; }
 .playing [data-play] .play, html:not(.playing) [data-play] .pause,
 [data-mute].silent .volume, [data-mute]:not(.silent) .muted { display:none; }
 .progress { flex:1; min-width:0; position:relative; }
@@ -59,4 +59,11 @@ audio[controls] { max-width:100%; }
   .controls { gap:9px; }
   .wave { height:32px; }
   .studio .track { width:min(70vw,450px); bottom:6dvh; }
+}
+@media (pointer:coarse), (max-width:800px) {
+  .controls button:not(.transport) { min-width:44px; }
+  .controls .repeat-control { margin-left:0; }
+  .controls { gap:clamp(5px,1.9vw,15px); }
+  .controls .progress { margin-inline:1.1vw; }
+  .wave input { height:max(100%,44px); top:50%; transform:translateY(-50%); }
 }

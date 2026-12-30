@@ -24,3 +24,9 @@ vec3 horizonColor(float h) {
 float glow(vec2 uv){
   return exp(-1.8*length(solar(uv)*vec2(1.,.5)));
 }
+uniform float cold;
+uniform vec2 score;
+// Every wave samples a progressively older moment of the same recording.
+vec3 history(float seconds) {
+  return texture(spectrum, vec2((score.x - seconds) * score.y, .5)).rgb;
+}

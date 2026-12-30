@@ -20,18 +20,40 @@ void main() {
   color += .26*amber*exp(-3.*max(0.,dist));
   color += (clouds-.5)*(.086+.125*shadow);
   // An aureole, occulted from the side during the string passage.
-  float visible = 1.-smoothstep(.754,.80,progress);
+  float visible = 1.-smoothstep(.778,.863,progress);
   float halo = exp(-max(0.,dist)*13.)*visible;
   color += mix(vec3(.79,.284,.074),vec3(.63,.59,.47),eclipse) * halo * (.65+.35*haze);
   color += vec3(.62,.48,.31)*exp(-max(0.,dist)*130.)*visible;
   float edge = 1.1/resolution.y;
   vec3 core = vec3(1.12,1.01,.77) + pos.y * .83;
-  color=mix(color,core,visible*(1.-smoothstep(-edge,edge,dist)));
-  float cover=length(pos-vec2(-2.16,.2)*sun.z*(1.-eclipse))-.978*sun.z;
+  color=mix(color,core,(1.-smoothstep(.757,.798,progress))*(1.-smoothstep(-edge,edge,dist)));
+  // An attack leaves the sun, crosses the sky and catches successive ridges.
+  float phase = max(0.,dist)*4.2;
+  float wave = history(phase).b * (1.-smoothstep(.0,1.45,phase));
+  color += vec3(.23,.13,.054) * wave * (1.-cold);
+  float angle = atan(pos.y,pos.x);
+  float arc = sin(5.*angle+clock*.48+travel) + .6*sin(9.*angle-clock*.35);
+  // Exposed strings pull hairline strands out of the corona at different rates.
+  if (eclipse > .001 && dist > 0.) {
+    float warp = arc*(.005+.009*bands.y)+.008*sin(angle*3.+clock*.42);
+    float echo = history(dist*6.).g;
+    float line = (dist + warp + echo*.012)*554.;
+    float filaments = pow(.5+.5*cos(line),6.) * (1.-smoothstep(1.5,5.,fwidth(line)));
+    float lace = exp(-abs(dist-.042-arc*.013)*21.)*(.15+.85*echo)*filaments;
+    color += vec3(.54,.53,.5) * lace * eclipse;
+  }
+  // The shadow arrives from the left and stays aligned through the dawn.
+  float cover=length(pos-vec2(-2.16,.2)*sun.z*(1.-cold))-(.975+.025*dawn)*sun.z;
   vec3 moon = vec3(.038,.04,.052)+vec3(.17,.15,.14)*pow(max(0.,1.-abs(cover)/sun.z),4.);
   moon += max(.0,-pos.y)*.44+.02*clouds;
-  color=mix(color,moon, (1.-smoothstep(-edge,edge,cover))*(1.-smoothstep(-edge,edge,dist)));
-  color+=vec3(.9,.77,.54)*exp(-abs(dist)*76.)*eclipse;
+  float radial = r / sun.z;
+  float cut = smoothstep(.55,1.,dawn) * smoothstep(1.-dawn,1.16-dawn,radial);
+  float groove = cos(r*1190.);
+  float glint = pow(abs(cos(angle*2.+.66-.35*clock)),5.);
+  vec3 lacquer = vec3(.057,.055,.062) + (.09+.09*bands.z)*glint + .032*groove;
+  moon = mix(moon,lacquer,cut);
+  color=mix(color,moon,(1.-smoothstep(.749,.79,progress))*(1.-smoothstep(-edge,edge,cover))*(1.-smoothstep(-edge,edge,dist)));
+  color+=vec3(.9,.77,.54)*exp(-abs(dist)*76.)*cold*visible;
   color-=.075*dot(uv-.5,uv-.5);
   frag=vec4(color+grain()*.058,1.);
 }

@@ -1,4 +1,4 @@
-import { framing, movements, scoreTime, smooth } from '../art/performance/frame';
+import { framing, landing, movements, scoreTime, smooth } from '../art/performance/frame';
 import type { Shot } from '../art/performance/world';
 import { bands } from './media';
 import { fps, duration } from '../content/wave.json';
@@ -13,10 +13,12 @@ const explore = stage.querySelector<HTMLAnchorElement>('[data-explore]')!;
 const movementsEl = stage.querySelector<HTMLElement>('.movements')!;
 const index = stage.querySelector<HTMLElement>('.index')!;
 const links = Array.from(index.querySelectorAll('a'));
+const anchors = stage.querySelectorAll<HTMLElement>('.cue-anchor');
 const titles = stage.querySelectorAll<HTMLElement>('.act h2');
 const acts = stage.querySelectorAll<HTMLElement>('.act');
 const art = stage.querySelector<HTMLElement>('.art')!;
 const vinyl = document.querySelector<HTMLElement>('.vinyl')!;
+const liner = document.querySelector<HTMLElement>('.liner')!;
 const edition = document.querySelector<HTMLElement>('.edition')!;
 const below = document.querySelector<HTMLElement>('.below')!;
 let enabled = false;
@@ -30,6 +32,7 @@ let distance = 0;
 let vinylX = 0,
   vinylY = 0,
   vinylSide = 0;
+let column = 0;
 let dirty = true;
 
 function heroValue(key: string, value: string | number) {
@@ -47,13 +50,18 @@ export function configureJourney(supported: boolean) {
     root.classList.toggle('immersive', enabled);
     explore.href = enabled ? '#pulse' : '#movements';
     explore.querySelector('span')!.textContent = 'Explore the sound';
-    if (enabled) hero.append(movementsEl);
+    // The same fragment must reach the right print in reduced motion.
+    if (enabled) {
+      hero.before(...anchors);
+      hero.append(movementsEl);
+    }
     if (!enabled) {
       update(0);
       vinyl.removeAttribute('style');
       stage.append(movementsEl);
       movementsEl.hidden = studio;
       acts.forEach((act, i) => {
+        act.prepend(anchors[i]);
         show(act, !studio);
         act.removeAttribute('style');
         titles[i].removeAttribute('style');
@@ -68,6 +76,7 @@ export function configureJourney(supported: boolean) {
   top = art.offsetTop;
   distance = stage.clientHeight - height;
   const box = edition.getBoundingClientRect();
+  column = liner.getBoundingClientRect().left;
   vinylSide = vinyl.offsetWidth;
   vinylX = box.left + vinyl.offsetLeft + vinylSide * 0.5;
   vinylY = box.top + scrollY - distance + vinyl.offsetTop + vinylSide * 0.5;
@@ -79,24 +88,32 @@ export function configureJourney(supported: boolean) {
 }
 
 function record(p: number) {
-  if (p < 0.64 || p >= 1) {
+  if (p <= 0.65 || p >= 1) {
     vinyl.style.opacity = p >= 1 ? '1' : '0';
     vinyl.style.transform = 'none';
+    vinyl.style.removeProperty('--label');
+    below.style.setProperty('--notes', p >= 1 ? '1' : '0');
     return;
   }
-  const { cx, cy, radius } = framing(p, width, height);
-  const arrive = smooth(0.655, 0.745, p);
-  const land = smooth(0.794, 1, p);
-  const span = height * radius * 2;
-  // The one real record lives behind the printed sleeve. Track its center relative
-  // to the camera as the notes enter from below, then release it into normal flow.
-  const x = (cx * width - vinylX) * (1 - land);
-  const arc = height * 0.062 * Math.sin(land * Math.PI);
-  const y = ((1 - cy) * height - vinylY) * (1 - land) + arc - (1 - p) * distance;
-  const size = (span / Math.max(1, vinylSide)) * (0.1 + 0.9 * arrive) * (1 - land) + land;
-  const turn = -44 * (1 - arrive) - 18 * Math.sin(land * Math.PI);
-  vinyl.style.opacity = String(smooth(0.655, 0.69, p));
+  const { center, elevation, diameter, turn } = landing(
+    p,
+    width,
+    height,
+    vinylX,
+    vinylY,
+    vinylSide,
+  );
+  // The occulting moon and the record share a center and radius. Only their
+  // materials crossfade. The vinyl's parent already scrolls up with the notes.
+  const x = center - vinylX;
+  const y = elevation - vinylY - (1 - p) * distance;
+  const size = diameter / Math.max(1, vinylSide);
+  vinyl.style.opacity = String(smooth(0.65, 0.714, p));
   vinyl.style.transform = `translate3d(${x}px,${y}px,0) scale(${size}) rotate(${turn}deg)`;
+  vinyl.style.setProperty('--label', String(smooth(0.679, 0.735, p)));
+  const clearance = width > 860 ? column - center - diameter / 2 : width;
+  const notes = smooth(0.878, 0.954, p) * smooth(8, width * 0.055, clearance);
+  below.style.setProperty('--notes', String(notes));
 }
 function update(p: number) {
   dirty = false;
@@ -108,7 +125,8 @@ function update(p: number) {
   const watching = leave > 0.84 && p < 0.854;
   const finale = p > 0.81;
   const changed =
-    watching !== root.classList.contains('watching') || finale !== root.classList.contains('finale');
+    watching !== root.classList.contains('watching') ||
+    finale !== root.classList.contains('finale');
   if (p > 0 && !stage.classList.contains('has-travelled')) stage.classList.add('has-travelled');
   root.classList.toggle('travelling', p > 0);
   root.classList.toggle('watching', watching);
@@ -122,6 +140,7 @@ function update(p: number) {
   heroValue('away', (portrait ? 0 : -width * 0.16 * leave) + 'px');
   heroValue('down', (portrait ? height * 0.16 * leave : 0) + 'px');
   heroValue('score', score);
+  heroValue('eclipse', framing(p, width, height).eclipse);
   heroValue('night', smooth(0.5, 0.72, p));
   heroValue('scene', 1 - smooth(0.795, 0.951, p));
   show(player, leave <= 0.84);
@@ -138,13 +157,15 @@ function update(p: number) {
     show(act, opacity > 0.3);
     act.style.opacity = String(opacity);
     act.style.transform = `translateY(${35 * (1 - enter) - 32 * exit}px)`;
-    titles[i].style.clipPath = `inset(${exit * 115 - 12}% -10% ${(1 - enter) * 115 - 12}% -10%)`;
+    // Keep the full word intact if the listener stops between frames.
+    const drift = i === 1 ? 1 : -1;
+    titles[i].style.transform = `translateX(${portrait ? 0 : drift * (1 - opacity) * 5}vw)`;
     if (active === i) links[i].setAttribute('aria-current', 'step');
     else links[i].removeAttribute('aria-current');
     links[i].style.setProperty('--read', String(smooth(start - 0.03, end, p)));
   });
   record(p);
-  below.style.setProperty('--sleeve', String(smooth(0.807, 0.89, p)));
+  below.style.setProperty('--sleeve', String(smooth(0.835, 0.911, p)));
   if (changed) document.dispatchEvent(new Event('sonara:camera'));
 }
 
@@ -159,6 +180,10 @@ export function shotAt(time: number, analysis: Uint8Array): Shot | undefined {
   syncCamera();
   const p = progress;
   if (!p) return;
+  if (p > 0.65 && p < 0.96) {
+    // Exactly eighteen turns in the master, including after a seek or loop.
+    vinyl.style.setProperty('--spin', (time % 8) * 45 + 'deg');
+  }
   // With no music started, read through the same score using scroll position.
   const at = time > 0 ? time : scoreTime(p, duration);
   return {
@@ -169,6 +194,7 @@ export function shotAt(time: number, analysis: Uint8Array): Shot | undefined {
     top,
     side,
     time,
+    at,
     motion: bands(at, analysis, fps),
     analysis,
   };
