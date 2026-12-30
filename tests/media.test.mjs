@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { framing, movements, scoreTime } from '../src/art/performance/frame.ts';
 import { bands, clock, silver } from '../src/scripts/media.ts';
 
 test('time labels use minutes and seconds, including before metadata loads', () => {
@@ -30,4 +31,30 @@ test('the committed envelopes match the master duration and the break at 1:18', 
   assert.equal(silver(63), 1);
   assert.equal(silver(78.4), 1);
   assert.equal(silver(79), 0);
+});
+
+test('the silent camera arrives at the corresponding playback cues in either direction', () => {
+  for (const { at, start } of [...movements, ...movements.toReversed()]) {
+    assert.equal(scoreTime(at, 144), start);
+  }
+  assert.equal(scoreTime(0, 144), 0);
+  assert.equal(scoreTime(1, 144), 144);
+});
+
+test('the disc fits both axes clear of the masthead throughout the flight', () => {
+  for (const [w, h] of [
+    [320, 568],
+    [390, 844],
+    [768, 1024],
+    [1280, 800],
+    [844, 390],
+    [2560, 1080],
+  ]) {
+    for (let i = 0; i <= 100; i++) {
+      const { cx, cy, radius, eclipse } = framing(i / 100, w, h);
+      assert.ok(cy + radius <= 0.863);
+      assert.ok(cx * w - radius * h > 0 && cx * w + radius * h < w);
+      assert.ok(eclipse >= 0 && eclipse <= 1);
+    }
+  }
 });

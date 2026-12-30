@@ -6,6 +6,7 @@ Read [CREATIVE_DIRECTION.md](CREATIVE_DIRECTION.md) and check the working tree b
 
 - Make the single, artist and play action clear immediately. Protect the paper background, oversized Newsreader title, Instrument Sans controls and pleated vermilion sculpture.
 - Keep one musical subject. Tie animation to the recording or a listener action. Keep Art mode optional, retain native scrolling and let the silent cover stand on its own.
+- Preserve the continuous move from the cover through Pulse, Drift and Reprise into the sleeve. Navigation and scrolling control the view. Only explicit audio actions change playback. Retain the playable prints for reduced motion and WebGL fallback.
 - Preserve the separately composed portrait layout, room for the moving silhouette, visible controls and dark liner notes. Avoid extra panels and ornamental controls.
 - Keep the OpenAI Sound credit, local media, font licenses and project identity accurate. Use verified release links only.
 

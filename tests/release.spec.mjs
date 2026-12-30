@@ -91,7 +91,7 @@ test('the compact player controls the same performance from the credits', async 
   await expect(page.locator('#credits h2')).toBeInViewport();
   const dock = page.locator('.dock');
   await expect(dock).toBeInViewport();
-  await dock.locator('button').click();
+  await dock.locator('[data-play]').click();
   await expect(page.locator('audio')).toHaveJSProperty('paused', true);
   await dock.locator('a').click();
   await expect(dock).toBeHidden();
@@ -183,6 +183,70 @@ test('a failed request can be retried without reloading the page', async ({ page
   await expect(page.locator('.transport')).toHaveAccessibleName('Play Forma');
   await page.unroute('**/forma.mp3');
   await page.locator('.transport').click();
-  await expect.poll(() => page.locator('audio').evaluate((el) => el.currentTime), {timeout: 15000}).toBeGreaterThan(0.1);
+  await expect
+    .poll(() => page.locator('audio').evaluate((el) => el.currentTime), { timeout: 15000 })
+    .toBeGreaterThan(0.1);
   await expect(page.locator('.player-status')).toBeEmpty();
+});
+
+test('the camera is reversible, scene links stay silent and only play buttons seek', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const audio = page.locator('audio');
+  const explore = page.locator('[data-explore]');
+  await expect(explore).toHaveAttribute('href', '#pulse');
+  await explore.click();
+  const pulse = page.locator('[data-cue="17"]');
+  const drift = page.locator('[data-cue="52"]');
+  const to = async (name) => {
+    await page.locator('.index a[href="#' + name + '"]').click();
+    await expect(page.locator('.index [aria-current]')).toHaveText(name, { ignoreCase: true });
+  };
+  await expect(pulse).toBeInViewport();
+  await to('drift');
+  await expect(drift).toBeEnabled();
+  await expect(audio).toHaveJSProperty('paused', true);
+  await expect(audio).toHaveJSProperty('currentTime', 0);
+  await drift.click();
+  await expect(drift).toHaveAccessibleName('Pause Drift');
+  await page.locator('.dock-mute').click();
+  await expect(audio).toHaveJSProperty('muted', true);
+  await expect.poll(() => audio.evaluate((el) => el.currentTime)).toBeGreaterThan(52);
+  await drift.click();
+  await expect(audio).toHaveJSProperty('paused', true);
+  const at = await audio.evaluate((el) => el.currentTime);
+  await to('reprise');
+  await expect(page.locator('.vinyl')).toBeInViewport();
+  await to('pulse');
+  await expect.poll(() => audio.evaluate((el) => el.currentTime)).toBeCloseTo(at, 0);
+  await pulse.click();
+  await expect.poll(() => audio.evaluate((el) => el.currentTime)).toBeLessThan(25);
+  await page.locator('.dock [data-play]').click();
+  await page.locator('.brand').click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.locator('.transport')).toBeVisible();
+});
+
+test('reduced motion keeps a compact set of playable prints and native scrolling', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('html')).not.toHaveClass(/immersive/);
+  await page.locator('[data-explore]').click();
+  await expect(page.locator('.act')).toHaveCount(3);
+  await page.locator('[data-cue="78"]').click();
+  await expect.poll(() => page.locator('audio').evaluate((el) => el.currentTime)).toBeGreaterThan(78);
+  await page.locator('[data-cue="78"]').click();
+  await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+});
+
+test('a narrow phone can visit each movement from a silent deep link', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/#drift');
+  const links = page.getByRole('navigation', { name: 'Explore the music' });
+  await expect(links.locator('[aria-current="step"]')).toHaveText('Drift');
+  for (const name of ['Pulse', 'Drift', 'Reprise']) {
+    await expect(links.getByRole('link', { name })).toBeInViewport({ ratio: 1 });
+  }
+  await expect(page.locator('audio')).toHaveJSProperty('paused', true);
 });

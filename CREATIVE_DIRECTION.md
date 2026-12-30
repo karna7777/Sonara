@@ -16,6 +16,23 @@ On wide screens the left edge aligns “New single”, *Forma*, the byline and t
 | Art mode | Warm black `#151412`, ivory controls and a brighter progress mark. Keep transport and exit visible |
 | Liner notes | The sleeve returns as a square print. A grooved record slips out as the visitor scrolls. The release is digital only |
 
+## Through the cover
+
+The opening composition doubles as the first shot of a continuous camera move. The cover, landscape and sleeve share the same grooves. The listener can go directly to the release details at any time.
+
+| Position | Action |
+| --- | --- |
+| Opening | Keep the player and artwork immediately available. Scrolling brings the sculpture to the center, unwinds its folds and opens a view through its rim. |
+| Pulse · 0:17 | The camera passes through the cover and travels over vermilion fabric. The low sun sits opposite the title. |
+| Drift · 0:52 | The camera turns. An eclipse cools the surface to silver. The italic title crosses to the opposite side, leaving the corona clear. |
+| Reprise · 1:18 | Amber light returns. The record eclipses the sun and follows an arc into the original sleeve, where the release notes take over. |
+
+The vertical camera path is native scroll in both directions. The three titles are listening cues. A navigation link changes the view and **Play from** changes the audio time. Before playback, scroll position samples the recorded energies between cues, without requesting the MP3. During playback, bass lifts the surface, the middle band bends the crests and treble brings out small reflections and suspended particles. The colors and the eclipse follow scroll position.
+
+Use the same canvas and depth buffer through the transition. The landscape is a perspective grid with more geometry near the camera. The recording supplies a one-dimensional texture along its depth. The vinyl is one HTML element positioned relative to the sleeve, transformed to track the projected sun until it comes to rest. On phones, center the sun above the chapter name and keep the controls reachable with one hand.
+
+Reduced motion, very short windows and devices without WebGL 2 get a shorter triptych of playable prints. Keep the level of detail adaptive during motion. At rest, draw a sharp final frame and sleep.
+
 ## The score
 
 The material responds to the finished recording. During the opening the glassy plucks catch small highlights. The low end enters around 0:17 and the folds open. From 0:52 the strings are exposed and the surface cools to pearl silver. At 1:18.56 the first kick brings back the red. At 2:02 the drums fall away. The last notes leave the sculpture in its opening pose.
@@ -41,6 +58,7 @@ The listener can stop the track, find a pose on the waveform and save it in Art 
 | `images/forma.webp` | 1360 px square transparent render of the initial pose. Used before the shader draws and as the fallback |
 | `images/forma-cover.jpg` | 2400 px square download with the printed title, Sonara, SNR — 001 and running time |
 | `images/sleeve.webp` | 960 px square sleeve for liner notes and media sessions |
+| `images/print-{pulse,drift,reprise}.webp` | Three 720 px square captures of the landscape for the accessible static sequence |
 | `images/share.jpg` | 1200 × 630 horizontal composition for link previews |
 | `sonara.svg` and `fonts/` | Orbit mark, self-hosted Newsreader and Instrument Sans with licenses |
 
@@ -49,6 +67,7 @@ The full-width waveform uses 116 measured bars from `src/content/wave.json`. Gen
 ## Review criteria
 
 - A visitor can play, pause, seek, mute, repeat or download without opening Art mode. About and Credits are native anchors. The compact transport uses the same audio element.
+- Scroll through all three shots, then reverse direction. Verify the current time never changes from scrolling and that the record returns to the same position. Test each cue from silence and while playing.
 - Try the string break at 1:05 with sound muted and on. The print should match. Check the frame export after rotation and the return to vermilion at 1:19.
 - Inspect the title gap, waveform, thumb reach and dark controls on a short phone, tablet, laptop and landscape phone. Rotate the device during playback.
 - Respect reduced motion. Stop GPU work outside the visible area and reduce drawing resolution on slow devices. Preserve the artwork, native player and download paths if scripts or WebGL are unavailable.
