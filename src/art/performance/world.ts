@@ -18,7 +18,6 @@ export interface Shot {
   side: number;
   left: number;
   top: number;
-  time: number;
   at: number;
   motion: [number, number, number];
   analysis: Uint8Array;
@@ -73,7 +72,9 @@ export function landscape(gl: WebGL2RenderingContext) {
   );
   const length = duration * 10;
   const spectrum = texture(1, new Uint8Array(length * 3), length, true);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  // Delayed samples at the start must read the silent tail of the master.
+  // Clamping here would light every ridge with the first pluck at once.
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
   let loaded: Uint8Array | null = null;
   function score(analysis: Uint8Array) {
     if (analysis.length !== duration * fps * 3 || loaded === analysis) return;
@@ -84,16 +85,18 @@ export function landscape(gl: WebGL2RenderingContext) {
     loaded = analysis;
   }
   return {
-    draw(shot: Shot, diameter: number) {
-      const { progress: p, width, height, time, motion } = shot;
+    draw(shot: Shot, diameter: number, through: boolean) {
+      const { progress: p, width, height, at, motion } = shot;
       const { cx, cy, radius, eclipse, dawn, portrait, cold } = framing(p, width, height);
       const w = gl.drawingBufferWidth,
         h = gl.drawingBufferHeight;
       const coarse = w * h < 520000;
-      const cols = Math.min(240, Math.max(90, Math.ceil(w * 0.156)));
-      const rows = Math.min(202, Math.max(95, Math.ceil(h * 0.211)));
-      // Let the terrain flow under the camera without shifting the horizon on a seek.
-      const travel = p * 22 + Math.sin(time * 0.18) * 0.32;
+      const cols = Math.min(240, Math.max(80, Math.ceil(w * 0.14)));
+      const rows = Math.min(202, Math.max(90, Math.ceil(h * 0.18)));
+      // One revolution per master. Whole harmonics keep the terrain, corona
+      // and suspended grains in phase across the repeat point.
+      const phase = (at / duration) * 2 * Math.PI;
+      const travel = p * 22 + Math.sin(phase * 4) * 0.32;
       function use(pass: NonNullable<typeof air>) {
         gl.useProgram(pass.program);
         const u = pass.uniform;
@@ -102,7 +105,7 @@ export function landscape(gl: WebGL2RenderingContext) {
         gl.uniform3f(u('sun'), cx, cy, radius);
         gl.uniform1f(u('travel'), travel);
         gl.uniform1f(u('progress'), p);
-        gl.uniform1f(u('clock'), time);
+        gl.uniform1f(u('clock'), phase);
         gl.uniform1f(u('portrait'), portrait);
         gl.uniform1f(u('eclipse'), eclipse);
         gl.uniform1f(u('dawn'), dawn);
@@ -114,6 +117,15 @@ export function landscape(gl: WebGL2RenderingContext) {
       const reveal = smooth(0.069, 0.112, p);
       if (reveal > 0) {
         score(shot.analysis);
+        // The paper mask is opaque outside the aperture. Bound the three
+        // landscape passes to its footprint until the rim leaves the frame.
+        const radiusPx = Math.ceil((0.29 * diameter * h) / height) + 1;
+        const insetX = Math.max(0, Math.floor(w / 2) - radiusPx);
+        const insetY = Math.max(0, Math.floor(h / 2) - radiusPx);
+        if (insetX || insetY) {
+          gl.enable(gl.SCISSOR_TEST);
+          gl.scissor(insetX, insetY, w - 2 * insetX, h - 2 * insetY);
+        }
         // Draw front to back so hidden sky fragments can fail the depth test early.
         use(sea);
         gl.uniform2f(sea.uniform('grid'), cols, rows);
@@ -125,7 +137,8 @@ export function landscape(gl: WebGL2RenderingContext) {
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
         use(dust);
         gl.drawArrays(gl.POINTS, 0, coarse ? 1700 : 3400);
-        if (p < 0.25) {
+        if (insetX || insetY) gl.disable(gl.SCISSOR_TEST);
+        if (!through) {
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
           gl.useProgram(mask.program);
           gl.uniform2f(mask.uniform('resolution'), w, h);
@@ -134,7 +147,7 @@ export function landscape(gl: WebGL2RenderingContext) {
         }
         gl.disable(gl.BLEND);
         gl.enable(gl.DEPTH_TEST);
-        if (p < 0.25) gl.clear(gl.DEPTH_BUFFER_BIT);
+        if (!through) gl.clear(gl.DEPTH_BUFFER_BIT);
       }
     },
     dispose() {

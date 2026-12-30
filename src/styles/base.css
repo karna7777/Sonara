@@ -48,7 +48,7 @@ button { padding:0; border:0; background:none; }
 .hero {
   position:relative; isolation:isolate; height:100vh; height:100svh;
   min-height:570px; overflow:hidden;
-  background:radial-gradient(ellipse 64% 78% at 69% 45%,#fbfaf7,transparent);
+  background:radial-gradient(ellipse 64% 78% at 69% 45%,#fbfaf7,transparent) var(--paper);
 }
 .mast,.hero-foot,.studio-tools,.studio-caption {
   position:absolute; z-index:3; display:flex; justify-content:space-between; align-items:center;
@@ -80,13 +80,16 @@ h1 {
 .hero-foot svg { width:1.3em; height:1.3em; transition:transform .45s var(--ease); }
 .hero-foot a:hover svg { transform:translateY(4px); }
 .hero-foot button:hover svg { transform:scale(1.22); }
-.art {
-  position:absolute; z-index:1; left:70.75%; top:50.5%;
+/* The mount stays at sleeve size while the canvas can fill the entire
+   sticky viewport. Neither needs a JS offset during toolbar changes. */
+.art { position:absolute; inset:0; z-index:1; pointer-events:none; }
+:is(.mount,.sculpture) {
+  position:absolute; left:70.75%; top:50.5%;
   width:var(--art-size); aspect-ratio:1; transform:translate(-50%,-50%);
   user-select:none; -webkit-user-select:none;
 }
-.art img,.art canvas { position:absolute; inset:0; width:100%; height:100%; }
-.sculpture { touch-action:pan-y; cursor:grab; }
+.art img { position:absolute; inset:0; width:100%; height:100%; }
+.sculpture { height:auto; pointer-events:auto; touch-action:pan-y pinch-zoom; cursor:grab; }
 .sculpture:active { cursor:grabbing; }
 .sculpture:focus-visible { outline-offset:-5vw; outline:1px dashed #13131070; border-radius:50%; }
 .shadow { position:absolute; height:8%; width:64%; bottom:7%; left:17%; background:radial-gradient(ellipse closest-side,#271b1226,#43362713 44%,transparent); filter:blur(7px); }
@@ -107,16 +110,15 @@ h1 {
 .studio :is(.volume-pop input,.transport) { background:var(--ink); color:var(--paper); accent-color:var(--paper); }
 .studio .hero { height:100dvh; min-height:0; }
 .studio :is(.mast,.hero-foot,.title-block) { display:none; }
-.studio .art { left:50%; top:44%; width:min(99vw,94dvh); }
+.studio :is(.mount,.sculpture) { left:50%; top:44%; width:min(99vw,94dvh); }
 .studio .sculpture { touch-action:none; }
 .studio .track { left:50%; transform:translateX(-50%); top:auto; bottom:4.5dvh; width:min(530px,90vw); }
 @media (prefers-reduced-motion:no-preference) {
-  .title-block { animation:rise 850ms var(--ease); }
-  .art { animation:appear 1.1s var(--ease); }
+  .title-block { animation:rise .9s var(--ease); }
+  .has-travelled .title-block { animation:none; }
   .studio .art { animation:enlarge .65s var(--ease); }
-  @keyframes rise { from {translate:0 14px; opacity:.35;} }
-  @keyframes appear { from {opacity:.36; scale:.96;transform-origin:0 0;} }
-  @keyframes enlarge { from {opacity:.4;translate:5% 0;} }
+  @keyframes rise { from {translate:0 9px; opacity:.84;} }
+  @keyframes enlarge { from {opacity:.72;scale:.975;} }
 }
 @media (min-aspect-ratio: 2/1) {
   .track { width: min(36vw,85svh); }
@@ -124,7 +126,7 @@ h1 {
 }
 @media (max-aspect-ratio: 6/5) and (min-width:801px) {
   .track { width:38vw; left:6vw; }
-  .art { left:70%; width:62vw; }
+  :is(.mount,.sculpture) { left:70%; width:62vw; }
 }
 @media (max-width:800px) and (orientation:portrait), (max-aspect-ratio: 9/10) {
   :root { --edge:6.2vw; --chrome:clamp(72px,10svh,114px); }
@@ -135,7 +137,7 @@ h1 {
   nav { gap:4.2vw; }
   nav button { padding-left:0; gap:5px; }
   nav button::before { display:none; }
-  .art { left:50%; top:34%; width:min(110vw,55svh); }
+  :is(.mount,.sculpture) { left:50%; top:34%; width:min(110vw,55svh); }
   .shadow { bottom:8%; filter:blur(4px); }
   .track { inset:auto var(--edge) 13.5% var(--edge); width:auto; transform:none; text-align:center; }
   .new { gap:9px; justify-content:center; font-size:clamp(9px,1.24svh,14px); }
@@ -148,11 +150,11 @@ h1 {
   .studio-tools :is(button,a) { gap:4px; font-size:12px; }
   .studio-tools svg { width:18px; }
   .studio .track { right:auto; width:87vw; bottom:max(7dvh,26px); }
-  .studio .art { width:min(113vw,76dvh); }
+  .studio :is(.mount,.sculpture) { width:min(113vw,76dvh); }
 }
 @media (max-width:360px) {
   :root { --edge:4.5vw; }
-  .art { width:min(109vw,52svh); top:33%; }
+  :is(.mount,.sculpture) { width:min(109vw,52svh); top:33%; }
   .brand { gap:4px; font-size:14px; }
   .studio-tools { gap:4px; }
   .studio-caption {font-size:11px;}
@@ -164,14 +166,22 @@ h1 {
   :root { --chrome:66px; --edge:4.4vw; --inset:6vw; }
   .hero { min-height:390px; }
   .track { width:39vw; }
-  h1 { font-size:12vw; }
+  h1 { font-size:min(12vw,26svh); }
   .artist { font-size:20px; }
   .brand { font-size:16px; gap:7px; }
   .brand img { width:35px; }
   .small { font-size:10px; }
-  .studio .art { top:43%; width:76dvh; }
+  .studio :is(.mount,.sculpture) { top:43%; width:76dvh; }
   .studio-caption .small { display:none; }
   .studio-tools { gap:12px; }
+}
+@media (max-height:389px) and (orientation:landscape) {
+  :root { --chrome:52px; }
+  h1 { font-size:min(12vw,22svh); }
+  .artist { font-size:18px; }
+}
+@media (max-width:720px) and (orientation:landscape) {
+  .track { width:43vw; }
 }
 @media (prefers-reduced-motion:reduce) {
   :root { scroll-behavior:auto; }
@@ -182,13 +192,21 @@ h1 {
   font-size:10px; color:#504942; pointer-events:none; opacity:0; white-space:nowrap;
 }
 .studio .turn-hint,.travelling .turn-hint,.turned .turn-hint { display:none; }
+.turn-hint::before { content:'Drag to rotate'; }
 .art:has(canvas:focus-visible) .turn-hint { opacity:1; }
+.art:has(canvas:focus-visible) .turn-hint::before { content:'Arrow keys to rotate'; }
+@keyframes hint { 0%,100%{opacity:0; translate:0 4px} 16%,76%{opacity:1; translate:0 0} }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .art:has(canvas:hover) .turn-hint { animation:hint 3s var(--ease) .22s; }
-  @keyframes hint { 0%,100%{opacity:0; translate:0 4px} 16%,76%{opacity:1; translate:0 0} }
+  .art:has(canvas:hover:not(:focus-visible)) .turn-hint { animation:hint 3s var(--ease) .22s; }
+}
+@media (pointer:coarse) and (orientation:portrait) and (min-height:640px) and (prefers-reduced-motion:no-preference) {
+  .turn-hint::before { content:'Swipe to rotate'; }
+  .art.invite .turn-hint { animation:hint 2.7s var(--ease); }
 }
 @media (max-width:800px) and (orientation:portrait), (max-aspect-ratio: 9/10) {
   .mast nav a { min-width:44px; justify-content:center; }
   .mast nav { gap:clamp(6px,2.9vw,24px); }
-  .turn-hint { bottom:7%; }
+  .turn-hint {
+    bottom:13%; font-size:12px; text-transform:none; font-weight:500; letter-spacing:0;
+  }
 }

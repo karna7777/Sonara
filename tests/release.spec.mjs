@@ -23,6 +23,7 @@ test('initial visit and deep links are silent, responsive and download no music'
     [320, 568],
     [375, 667],
     [390, 844],
+    [568, 320],
     [844, 390],
     [768, 1024],
     [1024, 768],
@@ -32,6 +33,13 @@ test('initial visit and deep links are silent, responsive and download no music'
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await expect(page.locator('.transport')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.repeat-control')).toBeInViewport({ ratio: 1 });
+    const gap = await page
+      .locator('.clocks span')
+      .evaluateAll(
+        ([elapsed, duration]) =>
+          duration.getBoundingClientRect().left - elapsed.getBoundingClientRect().right,
+      );
+    expect(gap, 'player clock clearance at width ' + width).toBeGreaterThan(10);
   }
   await page.locator('nav a[href="#about"]').click();
   await expect(page.locator('.facts')).toBeInViewport();
@@ -261,6 +269,58 @@ test('a narrow phone can visit each movement from a silent deep link', async ({ 
   await expect(page.locator('audio')).toHaveJSProperty('paused', true);
 });
 
+test('the camera holds Drift and the footer through phone rotation and toolbar changes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 666 });
+  await page.goto('/#drift');
+  const drift = page.locator('.act[aria-label="Drift"]');
+  await expect(drift).toHaveCSS('opacity', '1');
+  await seekTo(page, 65);
+  const audio = page.locator('audio');
+  await expect.poll(() => audio.evaluate((el) => el.currentTime)).toBeCloseTo(65, 1);
+  for (const [width, height] of [
+    [390, 778],
+    [433, 938],
+    [844, 390],
+    [568, 320],
+    [390, 666],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const canvas = document.querySelector('.sculpture').getBoundingClientRect();
+          const drift = document.querySelector('#drift').getBoundingClientRect();
+          return Math.max(
+            Math.abs(canvas.left),
+            Math.abs(canvas.top),
+            Math.abs(canvas.right - innerWidth),
+            Math.abs(canvas.bottom - innerHeight),
+            Math.abs(drift.top),
+          );
+        }),
+      )
+      .toBeLessThan(4);
+    await expect(drift).toHaveCSS('opacity', '1');
+    await expect(page.locator('.index [aria-current]')).toHaveText('Drift');
+  }
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect(page.locator('footer a')).toBeInViewport({ ratio: 1 });
+  for (const height of [938, 666]) {
+    await page.setViewportSize({ width: 390, height });
+    await expect
+      .poll(() =>
+        page
+          .locator('footer')
+          .evaluate((el) => Math.abs(el.getBoundingClientRect().bottom - innerHeight)),
+      )
+      .toBeLessThan(2);
+  }
+  await expect(audio).toHaveJSProperty('paused', true);
+  expect(await audio.evaluate((el) => el.currentTime)).toBeCloseTo(65, 1);
+});
+
 test('the listening label is independent of the scene and the ending restarts the single', async ({
   page,
 }) => {
@@ -374,6 +434,25 @@ test('a movement link still reaches a playable print in reduced motion', async (
   await page.goto('/#drift');
   await expect(page.locator('.act[aria-label="Drift"]')).toBeInViewport({ ratio: 0.95 });
   await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+});
+
+test('changing motion preference in place keeps the same cue and playhead', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 666 });
+  await page.goto('/#drift');
+  const scene = page.locator('.act[aria-label="Drift"]');
+  await expect(scene).toHaveCSS('opacity', '1');
+  await seekTo(page, 57);
+  const time = () => page.locator('audio').evaluate((el) => el.currentTime);
+  await expect.poll(time).toBeCloseTo(57, 1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('html')).not.toHaveClass(/immersive/);
+  await expect(scene).toBeInViewport({ ratio: 0.95 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('html')).toHaveClass(/immersive/);
+  await expect(page.locator('.index [aria-current]')).toHaveText('Drift');
+  await expect(scene).toHaveCSS('opacity', '1');
+  await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+  expect(await time()).toBeCloseTo(57, 1);
 });
 
 test('a failed movement load retries from its own cue', async ({ page }) => {

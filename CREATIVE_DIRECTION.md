@@ -8,6 +8,8 @@ Imagine one sheet of pleated vermilion material suspended over warm stock. The g
 
 On wide screens the left edge aligns “New single”, *Forma*, the byline and the circular play control. Leave air between the final letter and the widest moving fold. On portrait screens the artwork comes first and the centered title and waveform sit under it. Keep play within the first viewport even at 320 × 568. The page opens silently and the still is a complete composition.
 
+Let a single soft light rake across the pleats for 1.05 seconds as the title settles. Keep the controls live throughout. Skip the light on deep links, reduced motion and delayed first draws. The first gesture takes precedence. On taller touch screens a brief rotation hint sits above the shadow.
+
 | Role | Direction |
 | --- | --- |
 | Paper, ink and accent | `#F5F4EF`, `#191918`, `#E73E1E` |
@@ -32,7 +34,7 @@ The vertical camera path is native scroll in both directions. The three titles a
 
 Use the same canvas and depth buffer through the transition. The landscape is a perspective grid with more geometry near the camera. The recording supplies a one-dimensional texture along its depth. The vinyl is one HTML element positioned relative to the sleeve, transformed to track the projected sun until it comes to rest. Keep the projected moon and the record aligned until the disc begins its descent. Complete the lateral move before the drop. Reveal the notes only once the computed disc edge clears the text column, in either direction. On phones, center the sun above the chapter name and keep the controls reachable with one hand.
 
-Reduced motion, very short windows and devices without WebGL 2 get a shorter triptych of playable prints. Keep the level of detail adaptive during motion. At rest, draw a sharp final frame and sleep.
+Reduced motion, very short windows and devices without WebGL 2 get a shorter triptych of playable prints. Preserve the current passage through a phone rotation or a motion preference change. Keep the level of detail adaptive during motion. At rest, draw a sharp final frame and sleep.
 
 ## The score
 

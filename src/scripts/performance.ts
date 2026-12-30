@@ -17,6 +17,7 @@ const anchors = stage.querySelectorAll<HTMLElement>('.cue-anchor');
 const titles = stage.querySelectorAll<HTMLElement>('.act h2');
 const acts = stage.querySelectorAll<HTMLElement>('.act');
 const art = stage.querySelector<HTMLElement>('.art')!;
+const mount = art.querySelector<HTMLElement>('.mount')!;
 const vinyl = document.querySelector<HTMLElement>('.vinyl')!;
 const liner = document.querySelector<HTMLElement>('.liner')!;
 const edition = document.querySelector<HTMLElement>('.edition')!;
@@ -29,6 +30,10 @@ let width = 0,
   left = 0,
   top = 0;
 let distance = 0;
+let viewportHeight = 0;
+let lastScroll = 0;
+let lastEnd = 0;
+let printIndex = 0;
 let vinylX = 0,
   vinylY = 0,
   vinylSide = 0;
@@ -42,10 +47,37 @@ function show(element: HTMLElement, active: boolean) {
   if (element.inert === active) element.inert = !active;
 }
 
+// When the live scene becomes a print (motion preference, context loss or
+// a short window), return to the same passage, even if there is no URL hash.
+function restoreView() {
+  if (enabled) {
+    if (progress < 0.14) return hero;
+    if (progress >= 0.85) return below;
+    printIndex = movements.findLastIndex(({ enter }) => progress >= enter);
+    printIndex = Math.max(0, printIndex);
+    return acts[printIndex];
+  }
+  if (movementsEl.hidden || scrollY === 0) return;
+  if (below.getBoundingClientRect().top <= 0) return below;
+  const inView = (act: HTMLElement) => {
+    const rect = act.getBoundingClientRect();
+    return rect.top <= innerHeight / 2 && rect.bottom > innerHeight / 2;
+  };
+  const i = inView(acts[printIndex]) ? printIndex : Array.from(acts).findIndex(inView);
+  return i < 0 ? undefined : anchors[i];
+}
+
 export function configureJourney(supported: boolean) {
   const studio = root.classList.contains('studio');
-  const next = supported && innerHeight >= 370 && !studio;
+  const fits = innerHeight >= (innerWidth >= 540 && innerWidth > innerHeight ? 320 : 540);
+  const next = supported && fits && !studio;
+  const resizing = enabled && next;
+  const oldDistance = distance;
+  const oldScroll = lastScroll;
+  const oldEnd = lastEnd;
   if (next !== enabled || (!next && movementsEl.hidden !== studio)) {
+    const target = !studio && next !== enabled ? restoreView() : undefined;
+    const notesOffset = target === below ? Math.min(0, below.getBoundingClientRect().top) : 0;
     enabled = next;
     root.classList.toggle('immersive', enabled);
     explore.href = enabled ? '#pulse' : '#movements';
@@ -67,24 +99,45 @@ export function configureJourney(supported: boolean) {
         titles[i].removeAttribute('style');
       });
     }
+    if (target === below) {
+      window.scrollTo({ top: below.offsetTop - notesOffset, behavior: 'instant' });
+    } else if (target) {
+      target.scrollIntoView({
+        block: enabled || target === hero ? 'start' : 'center',
+        behavior: 'instant',
+      });
+    }
   }
   if (!enabled) return;
+  viewportHeight = innerHeight;
   width = hero.clientWidth;
   height = hero.clientHeight;
-  side = art.clientWidth;
-  left = art.offsetLeft;
-  top = art.offsetTop;
+  side = mount.clientWidth;
+  left = mount.offsetLeft;
+  top = mount.offsetTop;
   distance = stage.clientHeight - height;
   const box = edition.getBoundingClientRect();
   column = liner.getBoundingClientRect().left;
   vinylSide = vinyl.offsetWidth;
   vinylX = box.left + vinyl.offsetLeft + vinylSide * 0.5;
   vinylY = box.top + scrollY - distance + vinyl.offsetTop + vinylSide * 0.5;
-  heroValue('top', side * 0.5 - top + 'px');
-  heroValue('left', side * 0.5 - left + 'px');
-  heroValue('width', width + 'px');
-  heroValue('height', height + 'px');
+  lastEnd = document.documentElement.scrollHeight - height;
+  // Native scrolling is absolute in pixels. A new svh after rotation must not
+  // send the camera into another movement, or lift the page off the footer.
+  if (resizing && oldDistance && distance !== oldDistance && oldScroll > 0) {
+    // After the liner comes into view, respect a jump to the new end even
+    // if WebKit delivers the resize after that scroll.
+    const atFoot = oldScroll >= oldEnd - 2 || (oldScroll > oldDistance && scrollY >= lastEnd - 2);
+    const nextY = atFoot
+      ? lastEnd
+      : oldScroll <= oldDistance
+        ? distance * progress
+        : distance +
+          ((oldScroll - oldDistance) * (lastEnd - distance)) / Math.max(1, oldEnd - oldDistance);
+    window.scrollTo({ top: nextY, behavior: 'instant' });
+  }
   dirty = true;
+  syncCamera();
 }
 
 function record(p: number) {
@@ -171,21 +224,26 @@ function update(p: number) {
 
 export function syncCamera() {
   if (!enabled) return;
-  const p = Math.min(1, Math.max(0, scrollY / distance));
+  // On rotation the browser can clamp scrollY and emit scroll *before*
+  // resize. Do not interpret that pixel offset using the previous height.
+  if (lastScroll !== scrollY && innerHeight !== viewportHeight) return;
+  lastScroll = scrollY;
+  const p = Math.min(1, Math.max(0, lastScroll / distance));
   if (dirty || p !== progress) update(p);
 }
 
-export function shotAt(time: number, analysis: Uint8Array): Shot | undefined {
+export function shotAt(time: number | null, analysis: Uint8Array): Shot | undefined {
   if (!enabled) return;
   syncCamera();
   const p = progress;
   if (!p) return;
   if (p > 0.65 && p < 0.96) {
-    // Exactly eighteen turns in the master, including after a seek or loop.
-    vinyl.style.setProperty('--spin', (time % 8) * 45 + 'deg');
+    // Eighteen turns per master, with the label upright at the Reprise cue.
+    const turn = time === null ? 0 : (time - movements[2].start) % 8;
+    vinyl.style.setProperty('--spin', turn * 45 + 'deg');
   }
   // With no music started, read through the same score using scroll position.
-  const at = time > 0 ? time : scoreTime(p, duration);
+  const at = time ?? scoreTime(p, duration);
   return {
     progress: p,
     width,
@@ -193,9 +251,8 @@ export function shotAt(time: number, analysis: Uint8Array): Shot | undefined {
     left,
     top,
     side,
-    time,
     at,
-    motion: bands(at, analysis, fps),
+    motion: at > 0 ? bands(at, analysis, fps) : [0, 0, 0],
     analysis,
   };
 }

@@ -27,6 +27,8 @@ Open [localhost:4321](http://localhost:4321). For a production preview, run `npm
 
 ## A listening guide
 
+The cover is ready to use on the first frame. A brief light passes across the pleats on a fresh visit. Scrolling, turning the sculpture or starting the music takes over immediately. Deep links, reduced motion and slow starts skip the lighting cue.
+
 1. Press **Play**. Bass opens the folds, the middle frequencies twist the ribbon, and the plucked high notes sharpen the highlights. Try muting the player while the track runs.
 2. Scroll slowly or choose **Explore the sound**. Select **Pulse**, **Drift** or **Reprise** to move the camera. Use **Play from** on the scene itself to hear that passage. The underline tracks the view. The compact player names the passage you’re hearing. Browsing leaves playback alone.
 3. Try going backwards from the sleeve. The record lifts out of the jacket and returns to the sky. Use **About** or **Credits** to skip the whole sequence.
@@ -60,7 +62,9 @@ Astro builds a static page. Strict TypeScript enhances the native audio element.
 | [Closing print](src/scripts/coda.ts) | Canvas 2D engraving of the measured waveform, one revolution over the full recording |
 | [Styles](src/styles) | Paper and ink palette, typography, desktop and mobile layouts |
 
-The visualization reads the media clock and interpolates the stored frequency measurements. It stays synchronized after a seek and works muted. The page never needs microphone access. The recording loads on explicit play or seek. The rendering loop sleeps while paused and idle, offscreen, or in a background tab.
+The visualization reads the media clock and interpolates the stored frequency measurements. It stays synchronized after a seek and works muted. The page never needs microphone access. The recording loads on explicit play or seek. Before playback, each movement link previews the same terrain and lighting as its musical cue. The fabric, corona and particles complete whole cycles over the track, so repeat brings them back into phase.
+
+The shaders calculate position and slope together. While the camera travels through the cover, the landscape renders only within the opening’s bounds. Drawing resolution adapts to frame times, then returns to full detail at rest. The rendering loop sleeps while paused and idle, offscreen, or in a background tab.
 
 Reduced motion and browsers without WebGL 2 get three playable prints in place of the camera travel. They use the same controls and music cues. Reduced motion holds the opening pose and allows deliberate rotation. Without WebGL 2, the rendered cover retains the color cue and Art mode offers the original sleeve download. Without JavaScript, native audio controls and both download links remain.
 
@@ -73,7 +77,7 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-The browser suite builds the site, starts an isolated preview on port 4339 and tests Chromium and mobile WebKit. It covers real audio playback, seeking, loop and replay, interrupted loading, keyboard controls, artwork export where supported, reflow, timed music cues, reverse travel, sleeve clearance, touch targets, replay from the closing print, sharing, downloads and fallbacks.
+The browser suite builds the site, starts an isolated preview on port 4339 and tests Chromium and mobile WebKit. It covers real audio playback, seeking, loop and replay, interrupted loading, keyboard controls, artwork export where supported, reflow, timed music cues, reverse travel, sleeve clearance, touch targets, replay from the closing print, sharing, downloads and fallbacks. It also checks the canvas edges, scene position and footer during viewport changes, and switches motion preferences mid-session.
 
 To regenerate the waveform and the small analysis file after changing the recording, install FFmpeg and run `node tools/analyze.mjs`. The optional `FFMPEG` environment variable selects the executable. Review the color cue in [media.ts](src/scripts/media.ts) against the new arrangement.
 

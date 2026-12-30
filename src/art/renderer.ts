@@ -34,10 +34,11 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   const count = uniform('count');
   const zoom = uniform('zoom');
   const opening = uniform('opening');
+  const entrance = uniform('entrance');
   const framing = uniform('framing');
   return {
     immersive: !!scene,
-    draw(pose: Pose, size: number, highQuality = false, shot?: Shot) {
+    draw(pose: Pose, size: number, highQuality = false, shot?: Shot, light = 0) {
       const scale = shot ? size / Math.max(shot.width, shot.height) : 1;
       const width = shot ? Math.round(shot.width * scale) : size;
       const height = shot ? Math.round(shot.height * scale) : size;
@@ -46,8 +47,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         canvas.height = height;
         gl.viewport(0, 0, width, height);
       }
-      const rings = highQuality ? 320 : size < 800 ? 144 : 208;
-      const sides = highQuality ? 256 : size < 800 ? 80 : 112;
+      const rings = highQuality ? 320 : size < 800 ? 136 : 192;
+      const sides = highQuality ? 256 : size < 800 ? 76 : 104;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const p = shot?.progress ?? 0;
       const aperture = smooth(0.006, 0.108, p);
@@ -58,8 +59,11 @@ export function createRenderer(canvas: HTMLCanvasElement) {
           side +
           (h * 1.51 - side) * smooth(0, 0.109, p) +
           Math.hypot(w, h) * 3.15 * smooth(0.085, 0.24, p) ** 2;
-        scene.draw(shot, diameter);
-        if (p >= 0.25) return;
+        // The smallest open radius is .404 in model space. Once the whole
+        // viewport fits inside it, neither the mask nor the rim is visible.
+        const through = aperture === 1 && diameter * 0.34 > Math.hypot(w, h);
+        scene.draw(shot, diameter, through);
+        if (through) return;
         gl.useProgram(program);
         gl.uniform4f(
           framing,
@@ -72,6 +76,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         gl.useProgram(program);
         gl.uniform4f(framing, 1, 1, 0, 0);
       }
+      gl.uniform1f(entrance, light);
       gl.uniform1f(opening, aperture);
       // Pull back as the folds unfurl to keep the silhouette inside the jacket.
       const wide = (1 - Math.cos(pose.phase - 2.43)) / 2;
@@ -83,7 +88,11 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform3fv(energy, pose.energy);
       gl.uniform1f(count, rings);
       gl.uniform1f(steps, sides);
+      // The closed ribbon is wound outwards. Shade only its visible side,
+      // especially when the opening fills the whole screen.
+      gl.enable(gl.CULL_FACE);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (sides + 1), rings);
+      gl.disable(gl.CULL_FACE);
     },
     dispose() {
       scene?.dispose();

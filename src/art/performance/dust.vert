@@ -14,14 +14,14 @@ void main(){
   float d=fract(random(id)-travel*.038);
   float depth = .08+d;
   vec2 uv = vec2(random(id+67.)-.5,random(id+89.)-.5);
-  float rise=sin(clock*.125+id*2.7+travel*.49)*.056;
+  float rise=sin(clock*3.+id*2.7+travel*.49)*.056;
   uv.y += rise;
-  float drift = fract(random(id+89.) + clock*.047 + travel*.055);
+  float drift = fract(random(id+89.) + clock*(7./6.28318530718) + travel*.055);
   uv.y = mix(uv.y,drift-.5,eclipse);
-  uv.x += eclipse * .09*sin(clock*.49+3.*uv.y+id);
-  uv.x += .057*cos(id*.844+travel*.37+clock*.096);
+  uv.x += eclipse * .09*sin(clock*11.+3.*uv.y+id);
+  uv.x += .057*cos(id*.844+travel*.37+clock*2.);
   uv = uv / depth + .5;
-  float flicker=.55+.45*sin(id+clock*2.+travel*4.);
+  float flicker=.55+.45*sin(id+clock*46.+travel*4.);
   float sharp=smoothstep(.0,.28,d);
   energy=(.24+.6*flicker)*(.29+.55*eclipse+bands.z*.53)*smoothstep(.12,.38,uv.y)
            *(.12+.88*sharp)*smoothstep(.06,.42,length(uv-sun.xy));

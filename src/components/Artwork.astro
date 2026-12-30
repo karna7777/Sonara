@@ -3,9 +3,11 @@ import Icon from './Icon.astro';
 import {release} from '../content/release';
 ---
 <div class="art">
-  <div class="shadow"></div>
-  <img class="still" src="/images/forma.webp" width="1360" height="1360" fetchpriority="high" alt="A single pleated vermilion ribbon twists through itself, suspended above a pale surface."/>
-  <p aria-hidden="true" class="turn-hint small">Drag to rotate</p>
+  <div class="mount">
+    <div class="shadow"></div>
+    <img class="still" src="/images/forma.webp" width="1360" height="1360" fetchpriority="high" alt="A single pleated vermilion ribbon twists through itself, suspended above a pale surface."/>
+    <p aria-hidden="true" class="turn-hint small"></p>
+  </div>
   <canvas class="sculpture" hidden role="img" aria-label="Forma, a three-dimensional audio sculpture. Drag or use the arrow keys to turn it. Press Home to reset."></canvas>
 </div>
 <div class="studio-tools" hidden>

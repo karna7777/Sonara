@@ -67,3 +67,7 @@ audio[controls] { max-width:100%; }
   .controls .progress { margin-inline:1.1vw; }
   .wave input { height:max(100%,44px); top:50%; transform:translateY(-50%); }
 }
+@media (max-width:720px) and (orientation:landscape) {
+  .controls { gap:5px; }
+  .controls .progress { margin-inline:3px; min-width:76px; }
+}

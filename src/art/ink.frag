@@ -7,6 +7,7 @@ in vec2 uv;
 out vec4 frag;
 uniform vec3 energy;
 uniform float silver;
+uniform float entrance;
 
 float gg(vec3 n,vec3 l,float exponent){
   return pow(max(0.,dot(n,normalize(l))),exponent);
@@ -35,6 +36,14 @@ void main(){
   color *= .76+.24*ridge;
   color+=vec3(1.,.87,.75)*spec*(.92+energy.z*1.45);
   color += (.1*rim + pow(ridge,6.)*.11)*vec3(1.,.48,.18);
+  // A single softbox crosses the fabric, grazing the raised edges. Its
+  // contribution is zero in the first and last frames, including exports.
+  if (entrance > 0. && entrance < 1.) {
+    float distance = position.x - .42*position.y - .24*position.z - mix(-1.62,1.62,entrance);
+    float beam = exp(-5.2*distance*distance) * sin(3.141593*entrance);
+    float grazing = .18 + .48*ridge + .65*gg(b, vec3(.1,.65,1.), 6.);
+    color += vec3(.29,.175,.078)*grazing*beam;
+  }
   color *= mix(.47,1.,smoothstep(-.3,.4,position.z));
   color+= (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.54)-.5)*.075;
   frag=vec4(color,1.);

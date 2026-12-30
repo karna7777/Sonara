@@ -5,6 +5,7 @@ import { duration, fps } from '../content/wave.json';
 
 const audio = document.querySelector('audio')!;
 const art = document.querySelector<HTMLElement>('.art')!;
+const mount = art.querySelector<HTMLElement>('.mount')!;
 const canvas = document.querySelector<HTMLCanvasElement>('.sculpture')!;
 const still = document.querySelector<HTMLImageElement>('.still')!;
 const open = document.querySelector<HTMLButtonElement>('[data-expand]')!;
@@ -15,7 +16,9 @@ const save = document.querySelector<HTMLButtonElement>('[data-save]')!;
 const reset = document.querySelector<HTMLButtonElement>('[data-reset]')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const seek = document.querySelector<HTMLInputElement>('.wave input')!;
-const scenery = document.querySelectorAll<HTMLElement>('.mast,.hero-foot,.below,.title-block,.dock');
+const scenery = document.querySelectorAll<HTMLElement>(
+  '.mast,.hero-foot,.below,.title-block,.dock',
+);
 const model: Pose = { phase: 2.43, silver: 0, rotation: [0, 0], energy: [0, 0, 0] };
 let renderer: ReturnType<typeof createRenderer> = null;
 let analysis = new Uint8Array(0);
@@ -32,6 +35,9 @@ let baseX = 0;
 let baseY = 0;
 let quality = 1;
 let slowFrames = 0;
+let quickFrames = 0;
+let entranceStart: number | null = null;
+let firstVisit = !location.hash && !reduced.matches && !document.hidden;
 let scrolling = false;
 let settle = 0;
 let preview: number | null = null;
@@ -41,48 +47,90 @@ function schedule() {
 }
 function measure() {
   configureJourney(!!renderer?.immersive && !reduced.matches);
-  if (!visible) syncCamera();
   size = Math.max(
     1,
-    Math.round(Math.min(1600, art.clientWidth * Math.min(2, Math.max(1.7, devicePixelRatio)))),
+    Math.round(Math.min(1600, mount.clientWidth * Math.min(2, Math.max(1.7, devicePixelRatio)))),
   );
   schedule();
 }
-function draw(now: number) {
-  request = 0;
-  if (!renderer || !visible) return;
-  const dt = now - previous;
-  const moving = !audio.paused && !reduced.matches;
-  const easing = reduced.matches ? 1 : 1 - Math.exp(-dt / 85);
-  previous = now;
-  // Adapt only while in motion. A pause or the end of a scroll restores full detail.
-  if (moving || scrolling) {
-    if (dt > 44 && dt < 280) slowFrames++;
-    else slowFrames = Math.max(0, slowFrames - 1);
-    if (slowFrames >= 5) {
-      quality = Math.max(0.52, quality * 0.78);
-      slowFrames = 0;
-    }
-  }
-  const time = reduced.matches ? 0 : (preview ?? audio.currentTime);
-  const [low, mid, high] = bands(time, analysis, fps);
-  model.energy = time > 0 ? [low, mid, high] : [0, 0, 0];
+function scoreCover(time: number) {
+  model.energy = time > 0 ? bands(time, analysis, fps) : [0, 0, 0];
   // Five complete revolutions so repeat playback returns to the same print.
   model.phase = 2.43 + time * ((10 * Math.PI) / duration);
   model.silver = silver(time);
+}
+
+// Leave the sleeve fully visible from the first paint. Never introduce the
+// light late on a slow connection or restart it on return from Art mode.
+function entrance(now: number) {
+  if (!firstVisit) return 0;
+  if (entranceStart === null && now < 1500) entranceStart = now;
+  if (
+    entranceStart === null ||
+    reduced.matches ||
+    expanded ||
+    !audio.paused ||
+    audio.currentTime ||
+    preview !== null ||
+    scrollY > 0 ||
+    drag ||
+    baseX ||
+    baseY
+  ) {
+    firstVisit = false;
+    return 0;
+  }
+  if (now - entranceStart >= 1050) {
+    firstVisit = false;
+    art.classList.add('invite');
+    window.setTimeout(() => art.classList.remove('invite'), 2700);
+    return 0;
+  }
+  return (now - entranceStart) / 1050;
+}
+
+function motionScale(dt: number, pixels: number, aspect: number) {
+  // Resist isolated frame spikes. Recover gradually after a demanding shot.
+  slowFrames = dt > 42 && dt < 260 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+  quickFrames = dt < 23 ? quickFrames + 1 : 0;
+  if (slowFrames >= 3) {
+    quality = Math.max(0.48, quality * 0.8);
+    slowFrames = 0;
+  } else if (quickFrames >= 90) {
+    quality = Math.min(1, quality * 1.12);
+    quickFrames = 0;
+  }
+  const limit = Math.sqrt(1250000 / aspect) / pixels;
+  return Math.min(1, Math.max(Math.min(quality, limit), 570 / pixels));
+}
+
+function draw(now: number) {
+  request = 0;
+  if (!renderer || !visible || document.hidden) return;
+  const dt = now - previous;
+  const moving = !audio.paused && !reduced.matches && !audio.seeking && audio.readyState >= 3;
+  const easing = reduced.matches ? 1 : 1 - Math.exp(-dt / 85);
+  previous = now;
+  const time = reduced.matches ? 0 : (preview ?? audio.currentTime);
+  // Zero is a real seek/loop position. Only an untouched player follows the
+  // silent score, so a cue can pick up the same terrain without a phase jump.
+  const silent = preview === null && audio.readyState === 0 && audio.paused;
+  const shot = shotAt(silent ? null : time, analysis);
+  const light = entrance(now);
+  if (shot && shot.progress >= 0.96) return;
+  if (!shot || shot.progress < 0.25) scoreCover(time);
   model.rotation[0] += (targetX - model.rotation[0]) * easing;
   model.rotation[1] += (targetY - model.rotation[1]) * easing;
-  const shot = shotAt(time, analysis);
-  if (shot && shot.progress >= 0.96) return;
-  const frameSize = shot
-    ? Math.min(Math.max(shot.width, shot.height) * Math.min(1.6, devicePixelRatio), 1800)
-    : size;
-  const scale = moving || scrolling ? Math.max(quality, Math.min(1, 640 / frameSize)) : 1;
-  const pixels = Math.round(frameSize * scale);
-  renderer.draw(model, pixels, false, shot);
+  const changing =
+    Math.abs(targetX - model.rotation[0]) + Math.abs(targetY - model.rotation[1]) > 0.001;
+  const longest = shot ? Math.max(shot.width, shot.height) : size;
+  const frameSize = shot ? Math.min(longest * Math.min(1.6, devicePixelRatio), 1800) : size;
+  const aspect = shot ? Math.min(shot.width, shot.height) / longest : 1;
+  const active = moving || changing || firstVisit;
+  const scale = active || scrolling ? motionScale(dt, frameSize, aspect) : 1;
+  renderer.draw(model, Math.round(frameSize * scale), false, shot, light);
   still.hidden = true;
-  const changing = Math.abs(targetX - model.rotation[0]) + Math.abs(targetY - model.rotation[1]) > 0.001;
-  if (moving || changing) schedule();
+  if (active) schedule();
 }
 
 function mode(enabled: boolean) {
@@ -159,11 +207,13 @@ save.onclick = () => {
   print.width = print.height = 2000;
   const ctx = print.getContext('2d');
   if (!ctx || !renderer) return;
+  const capturedAt = preview ?? audio.currentTime;
+  scoreCover(reduced.matches ? 0 : capturedAt);
   renderer.draw(model, 2000, true);
   ctx.fillStyle = '#151412';
   ctx.fillRect(0, 0, 2000, 2000);
   ctx.drawImage(canvas, 0, 0);
-  const mark = clock(audio.currentTime);
+  const mark = clock(capturedAt);
   ctx.fillStyle = '#f5f4ef';
   ctx.font = '500 58px Instrument, sans-serif';
   ctx.fillText('SONARA    /    Forma', 80, 133);
@@ -195,6 +245,7 @@ function setRenderer(next: ReturnType<typeof createRenderer>) {
   caption.querySelector<HTMLElement>('.small')!.hidden = !next;
   canvas.tabIndex = next ? 0 : -1;
   if (!next) {
+    firstVisit = false;
     still.hidden = false;
     colorStill();
   }
@@ -222,12 +273,11 @@ if (renderer) {
 }
 const observer = new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
-  if (!visible) syncCamera();
   schedule();
 });
 observer.observe(art);
 const resize = new ResizeObserver(measure);
-resize.observe(art);
+resize.observe(mount);
 resize.observe(document.querySelector('.hero')!);
 void document.fonts.ready.then(measure);
 resize.observe(document.querySelector('.edition')!);
@@ -241,7 +291,7 @@ window.addEventListener(
     clearTimeout(settle);
     settle = window.setTimeout(() => {
       scrolling = false;
-      if (quality < 1 && audio.paused) schedule();
+      if (audio.paused) schedule();
     }, 140);
     schedule();
   },
@@ -252,7 +302,7 @@ seek.addEventListener('input', () => {
   colorStill();
   schedule();
 });
-for (const name of ['play', 'pause', 'seeked', 'ended', 'loadedmetadata']) {
+for (const name of ['play', 'playing', 'canplay', 'pause', 'seeked', 'ended', 'loadedmetadata']) {
   audio.addEventListener(name, () => {
     preview = null;
     colorStill();
