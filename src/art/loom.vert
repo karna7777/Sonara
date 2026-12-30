@@ -7,6 +7,8 @@ uniform vec2 turn;
 uniform float steps;
 uniform float count;
 uniform float zoom;
+uniform vec4 framing;
+uniform float opening;
 out vec2 uv;
 out vec3 position;
 out vec3 normal;
@@ -25,11 +27,14 @@ vec3 surface(float u,float v){
   float spread = .425 + .094*cos(2.*u+1.+phase) + .037*warp + energy.x*.075;
   float a = v + 1.5*u + .34*sin(3.*u+v*2.0);
   vec2 section = rotate(fold)*vec2(cos(a)*spread, sin(a)*.135);
-  float r = radius + section.x;
-  vec3 p = vec3(r*cos(u), r*sin(u), .25*sin(u*2.-.4+phase)+section.y);
-  p.yz = rotate(-.76+turn.y)*p.yz;
-  p.xz = rotate(-.38+turn.x)*p.xz;
-  p.xy = rotate(.97+.05*sin(phase))*p.xy;
+  // Gently unwind the original fold into the rim of the aperture.
+  vec2 tube = rotate(fold)*vec2(.236*cos(a),.24*sin(a));
+  section = mix(section,tube,opening);
+  float r = mix(radius,.678+.034*warp,opening) + section.x;
+  vec3 p = vec3(r*cos(u), r*sin(u), (.25-.17*opening)*sin(u*2.-.4+phase)+section.y);
+  p.yz = rotate((-.76+turn.y)*(1.-opening))*p.yz;
+  p.xz = rotate((-.38+turn.x)*(1.-opening))*p.xz;
+  p.xy = rotate(.97+.05*sin(phase)+opening*.73)*p.xy;
   return p;
 }
 void main(){
@@ -42,5 +47,6 @@ void main(){
   normal = normalize(cross(du,dv));
   tangent=du;
   position = p;
-  gl_Position = vec4(p.xy*zoom/(1.+max(0.,length(p.xy)-1.04)*.65), -p.z*.65, 1.);
+  vec2 projected=p.xy*zoom/(1.+max(0.,length(p.xy)-1.04)*.65);
+  gl_Position = vec4(projected*framing.xy+framing.zw, -p.z*.65, 1.);
 }

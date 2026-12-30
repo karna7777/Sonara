@@ -1,5 +1,8 @@
 import source from './loom.vert?raw';
 import ink from './ink.frag?raw';
+import { link } from './program';
+import { smooth } from './performance/frame';
+import { landscape, type Shot } from './performance/world';
 
 export interface Pose {
   phase: number;
@@ -11,26 +14,15 @@ export interface Pose {
 // The vertex shader generates the entire surface from vertex and instance IDs.
 // No per-frame geometry uploads and no meshes to download.
 export function createRenderer(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    antialias: false,
+    powerPreference: 'low-power',
+  });
   if (!gl) return null;
-  const program = gl.createProgram();
+  const program = link(gl, source, ink);
   if (!program) return null;
-  for (const [type, text] of [
-    [gl.VERTEX_SHADER, source],
-    [gl.FRAGMENT_SHADER, ink],
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, text);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
+  const scene = landscape(gl);
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
@@ -41,19 +33,50 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   const steps = uniform('steps');
   const count = uniform('count');
   const zoom = uniform('zoom');
+  const opening = uniform('opening');
+  const framing = uniform('framing');
   return {
-    draw(pose: Pose, size: number, highQuality = false) {
-      if (canvas.width !== size || canvas.height !== size) {
-        canvas.width = canvas.height = size;
-        gl.viewport(0, 0, size, size);
+    immersive: !!scene,
+    draw(pose: Pose, size: number, highQuality = false, shot?: Shot) {
+      const scale = shot ? size / Math.max(shot.width, shot.height) : 1;
+      const width = shot ? Math.round(shot.width * scale) : size;
+      const height = shot ? Math.round(shot.height * scale) : size;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+        gl.viewport(0, 0, width, height);
       }
       const rings = highQuality ? 320 : size < 800 ? 144 : 208;
       const sides = highQuality ? 256 : size < 800 ? 80 : 112;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const p = shot?.progress ?? 0;
+      const aperture = smooth(0.006, 0.108, p);
+      if (shot && scene) {
+        const { width: w, height: h, side, left, top } = shot;
+        const center = 1 - smooth(0, 0.09, p);
+        const diameter =
+          side +
+          (h * 1.51 - side) * smooth(0, 0.109, p) +
+          Math.hypot(w, h) * 3.15 * smooth(0.085, 0.24, p) ** 2;
+        scene.draw(shot, diameter);
+        if (p >= 0.25) return;
+        gl.useProgram(program);
+        gl.uniform4f(
+          framing,
+          diameter / w,
+          diameter / h,
+          ((2 * left) / w - 1) * center,
+          (1 - (2 * top) / h) * center,
+        );
+      } else {
+        gl.useProgram(program);
+        gl.uniform4f(framing, 1, 1, 0, 0);
+      }
+      gl.uniform1f(opening, aperture);
       // Pull back as the folds unfurl to keep the silhouette inside the jacket.
       const wide = (1 - Math.cos(pose.phase - 2.43)) / 2;
       const turned = Math.min(1, Math.hypot(...pose.rotation));
-      gl.uniform1f(zoom, 0.85 - 0.085 * Math.max(wide, turned));
+      gl.uniform1f(zoom, 0.85 - 0.085 * Math.max(wide, turned) * (1 - aperture));
       gl.uniform1f(phase, pose.phase);
       gl.uniform1f(silver, pose.silver);
       gl.uniform2fv(turn, pose.rotation);
@@ -63,6 +86,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (sides + 1), rings);
     },
     dispose() {
+      scene?.dispose();
       gl.deleteProgram(program);
     },
   };
