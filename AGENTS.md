@@ -1,21 +1,21 @@
 # SONARA
 
-Read [CREATIVE_DIRECTION.md](./CREATIVE_DIRECTION.md) and inspect the current tree and working changes before editing. The blueprint records the proposed design, assets and acceptance tests. Work only on the stage the user has authorized. Stage 1 ends with these two documents. Wait for review before scaffolding. In later stages preserve approved compositions and existing user work.
+Read [CREATIVE_DIRECTION.md](CREATIVE_DIRECTION.md) and check the working tree before editing. The active project is *Forma*, an instrumental single by Sonara. The earlier film implementation is preserved on the `short-film` branch. Keep that history intact.
 
-## Creative direction
+## Design
 
-- Treat the page as a release for a fictional psychological science-fiction short. Keep SONARA, “The future remembers what we forget.” and an immediately reachable Watch trailer action.
-- Protect the central shot. A print appears nine seconds before the hand. Register the lamp, droplets and fingers across crops. Cut on contact, eclipse the lamp and restore it on reverse. The ending returns to the empty print.
-- Favor one photographic subject per frame, warm ivory editorial type, ink shadows, quiet technical captions and sparse signal red. Avoid dashboard graphics, decorative effects, generic cards and unnecessary UI.
-- Distinguish the playable concept trailer from the fictional film, dates and credits. Use cleared assets and record provenance. Never invent live destinations, endorsements or availability.
+- Make the single, artist and play action clear immediately. Protect the paper background, oversized Newsreader title, Instrument Sans controls and pleated vermilion sculpture.
+- Keep one musical subject. Tie animation to the recording or a listener action. Keep Art mode optional, retain native scrolling and let the silent cover stand on its own.
+- Preserve the separately composed portrait layout, room for the moving silhouette, visible controls and dark liner notes. Avoid extra panels and ornamental controls.
+- Keep the OpenAI Sound credit, local media, font licenses and project identity accurate. Use verified release links only.
 
-## Implementation
+## Engineering
 
-- Follow the approved architecture. The proposal uses static Astro, strict TypeScript, shared CSS tokens, typed film content and one component per chapter. Keep media local and isolate player logic from scroll logic. Add dependencies only for a demonstrated need.
-- Keep native scrolling, semantic anchors and a readable HTML baseline. Derive the sequence from measured position in both directions. Clean up frames, listeners and observers. Reduced motion and limited devices get two dated stills in reading order.
-- Compose phone crops separately. Reserve media dimensions, prioritize the selected cover, defer secondary images and fetch trailer video only on intent. Never autoplay sound.
-- Maintain one working player with native fallback, captions, transcript, seeking, volume and fullscreen. Keep navigation, links and controls usable by keyboard and touch.
+- Use static Astro, strict TypeScript, local CSS and the existing WebGL 2 shaders. Keep release facts in `src/content/release.ts`. Separate transport, rendering and measurement.
+- Use a single audio element as the clock. Never autoplay. Keep the waveform, rotation, color cue and capture synchronized across seeking, muting, repeat and pause.
+- Regenerate the analysis and waveform together after audio edits. Recheck musical cues, sleeve, metadata and duration.
+- Keep native controls without JavaScript, the still without WebGL, reduced motion, touch scrolling and keyboard access. Suspend unnecessary drawing. Never commit credentials, generation state, build output or browser traces.
 
-## Before handing off
+## Handoff
 
-Run available checks appropriate to the stage. For UI changes inspect phone and desktop layouts, keyboard focus, reduced motion, reverse scroll and deep links. For release work verify actual media, links and asset budgets against the blueprint. Report what changed, what was tested and anything unverified. Stop at the requested stage.
+Run `npm run check`, `npm test` and `npm run test:e2e` for release changes. Inspect actual desktop and phone renders, playback recovery, downloads, Art mode and fallbacks. Update README and creative notes when behavior or attribution changes. Report any unverified paths.

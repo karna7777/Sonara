@@ -1,16 +1,16 @@
-# SONARA
+# SONARA · Forma
 
-![Sonara — a solitary figure facing the listening station at dawn](public/images/sonara.jpg)
+![Forma by Sonara, a vermilion sculpture folded like a pleated ribbon](public/images/share.jpg)
 
-**A psychological science-fiction short film concept.** A listening station receives a memory nine seconds before it happens.
+**A one-page release for a 2:24 instrumental single.** Play *Forma* and its cover starts to move. Turn it, scrub through the recording, or take home a print of a particular second.
 
-Built for **The Moon Devs Vibe Coder Intern** UI/UX Design Experience challenge, Option 1 · Release Page. The available release is an original 27-second concept trailer. The full film, premiere date and production credits are fictional.
+Built for The Moon Devs’ Vibe Coder Intern UI/UX Design Experience challenge, **Option 1 · Release Page**. Sonara is the artist identity created for this project. The earlier film concept lives on the [short-film branch](https://github.com/karna7777/Sonara/tree/short-film).
 
-[Trailer MP4](public/media/sonara.mp4) · [Film poster](public/media/sonara-poster.jpg) · [Creative blueprint](CREATIVE_DIRECTION.md)
+[Single · MP3](public/media/forma.mp3) · [Cover · 2400 × 2400 JPG](public/images/forma-cover.jpg) · [Art direction and asset notes](CREATIVE_DIRECTION.md)
 
-## Run locally
+## Run it
 
-Use Node.js 24 LTS and npm. All runtime media and fonts ship in the repository. No API keys, database or media generation step are required.
+Use Node.js 24 and npm. The release is self-contained. No accounts, API keys or asset generation steps are required.
 
 ```sh
 git clone https://github.com/karna7777/Sonara.git
@@ -19,29 +19,31 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:4321](http://localhost:4321). The header links directly to the film, trailer and credits. **Watch trailer** starts playback in one gesture. A shared `#trailer` link opens silently.
+Open [localhost:4321](http://localhost:4321). For a production preview, run `npm run build` followed by `npm run preview`. Serve the resulting `dist/` at the root of a static host with byte-range support for seeking. Set Astro’s `site` to the real origin when publishing for absolute social image URLs.
 
-## What to try
+## A listening guide
 
-1. Turn on **Sound** with the waveform in the header. Listen for the relay as the ninth signal arrives. The trailer takes over the audio when played.
-2. Scroll to the wet glass. Watch the red beacon at **04:17:09**, then scroll back a few pixels. The contact cut and clock share one scroll position, so the sequence works in either direction.
-3. Play the trailer. The handprint appears at second 9 and the hand at second 18. The same nine seconds pass at your own pace on the page.
-4. Try reduced motion. The sequence becomes a pair of captioned photographs. The release links, transcript and native player also work with JavaScript disabled.
+1. Press **Play**. Bass opens the folds, the middle frequencies twist the ribbon, and the plucked high notes sharpen the highlights. Try muting the player while the track runs.
+2. Open **Art mode** and drag the form. Seek to **0:52** for the strings, then **1:16** to catch the return of the beat. **Save frame** renders a 2000 × 2000 PNG with the playback time.
+3. Scroll down while listening. A compact control keeps the same track in reach. The sleeve, release information, credits and downloads are below the fold. **Share** copies the page address or opens device sharing when available.
 
-## Design and engineering
+Use Space to play or pause from the page. Focus the waveform and press Left or Right to skip five seconds. Focus the sculpture to turn with the arrow keys and reset with Home. Escape exits Art mode or closes sharing. On devices that reserve volume for physical controls, use the device buttons and the player’s mute switch.
 
-The opening, handprint and last frame share one red point of light. The artwork has separate wide, square and portrait compositions so the title and the lone figure can keep their space. Large Newsreader lettering, Instrument Sans labels and a small amount of monospace type carry the visual hierarchy.
+## How it works
 
-Astro builds a static HTML document. CSS handles composition and sticky framing. TypeScript maps native scroll position to the camera push, signal, clock and contact cut. It schedules work on demand via animation frames. There is no client framework or WebGL requirement.
+Astro builds a static page. Strict TypeScript enhances the native audio element. CSS handles the responsive layout and the vinyl sleeve reveal. WebGL 2 generates the sculpture directly from vertex and instance indices, with no model downloads or animation library.
 
-| Location | Responsibility |
+| Source | Responsibility |
 | --- | --- |
-| [src/content/film.ts](src/content/film.ts) | Release metadata, media paths and fictional billing |
-| [src/components/chapters](src/components/chapters) | Seven chapters from the coast to the final transmission |
-| [src/scripts/progress.ts](src/scripts/progress.ts) and [sequence.ts](src/scripts/sequence.ts) | Reversible timing, layout measurement and motion preferences |
-| [src/scripts/player.ts](src/scripts/player.ts) | Playback, captions, seeking, volume, fullscreen and opt-in sound |
-| [src/styles](src/styles) | Design tokens, type, art direction and responsive layouts |
-| [public/media](public/media) | H.264/AAC trailer, WebVTT captions, poster and sound cues |
+| [Release](src/content/release.ts) and [components](src/components) | Metadata, cover, player, liner notes, credits and sharing |
+| [Player](src/scripts/player.ts) | Playback state, seek before play, mute, gain, repeat, media metadata, errors and compact controls |
+| [Analysis](tools/analyze.mjs) and [timing](src/scripts/media.ts) | Waveform and three frequency bands sampled from the finished MP3 at 30 Hz |
+| [Shaders](src/art) and [artwork](src/scripts/artwork.ts) | Geometry, material, playback synchronization, drag, keyboard rotation and frame capture |
+| [Styles](src/styles) | Paper and ink palette, typography, desktop and mobile layouts |
+
+The visualization reads the media clock and interpolates the stored frequency measurements. It stays synchronized after a seek and works muted. The page never needs microphone access. The recording loads on explicit play or seek. The rendering loop sleeps while paused and idle, offscreen, or in a background tab.
+
+Reduced motion holds the opening pose and allows deliberate rotation. Without WebGL 2, the rendered cover retains the color cue and Art mode offers the original sleeve download. Without JavaScript, native audio controls and both download links remain.
 
 ## Verification
 
@@ -52,15 +54,12 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-The unit tests cover the exact contact threshold and reverse traversal. The browser suite builds the production site, starts a temporary preview and exercises desktop Chromium and a phone viewport in WebKit. It checks navigation, silent entry, reflow, playback, captions, keyboard operation, reduced motion, poster download, sharing fallback and the no-script path. Fullscreen and the volume slider are tested on desktop. Mobile platforms may provide their own fullscreen and volume controls.
+The browser suite builds the site, starts an isolated preview on port 4339 and tests Chromium and mobile WebKit. It covers real audio playback, seeking, loop and replay, interrupted loading, keyboard controls, artwork export where supported, reflow, sharing, downloads and fallbacks.
 
-For an interactive production preview run `npm run build` followed by `npm run preview`. To host the build, publish **dist/** at the origin root on a static host that supports MP4 byte-range requests and WebVTT. Set Astro’s `site` in [astro.config.mjs](astro.config.mjs) to the public origin for absolute social preview metadata.
+To regenerate the waveform and the small analysis file after changing the recording, install FFmpeg and run `node tools/analyze.mjs`. The optional `FFMPEG` environment variable selects the executable. Review the color cue in [media.ts](src/scripts/media.ts) against the new arrangement.
 
-## Media and attribution
+## Credits and media
 
-- **Artwork** · Original AI-assisted stills created for SONARA with OpenAI ImageGen. The coast, observation room, Ira portrait, hand and matching print are fictional. WebP encodes keep the three cover variants under 210 KB each.
-- **Motion and sound** · The 24 fps teaser was edited from those stills with original typography, an audio-derived waveform and timed camera moves using Canvas and FFmpeg. Original ambience and effects were created with OpenAI Sound. The coastal loop is crossfaded, and the relay and contact cues are short edits from the trailer mix. No third-party film clips or commercial recordings are included.
-- **Typography** · Self-hosted Latin subsets via Fontsource. [Newsreader](public/fonts/newsreader-LICENSE.txt) and [Instrument Sans](public/fonts/instrument-sans-LICENSE.txt) are distributed under the SIL Open Font License.
-- **Graphics** · The orbital mark, navigation icons, waveform and time scale are original SVG and CSS work.
-
-The Moon Devs is named solely to identify the hiring challenge. No production affiliation or distribution agreement is implied.
+- **Music** · *Forma* was generated with OpenAI Sound for this project. The local release is a 320 kbps stereo MP3 with embedded cover artwork. The single is distributed directly from the page.
+- **Artwork** · Original procedural geometry and lighting, custom SVG mark and icons, and a CSS vinyl illustration. The cover, still and social image use the same sculpture. The record sleeve is an illustration of a digital release.
+- **Typography** · Self-hosted Fontsource subsets of [Newsreader](public/fonts/newsreader-LICENSE.txt) and [Instrument Sans](public/fonts/instrument-sans-LICENSE.txt), both under the SIL Open Font License.
