@@ -1,0 +1,22 @@
+---
+import Icon from './Icon.astro';
+import {release} from '../content/release';
+---
+<div class="art">
+  <div class="shadow"></div>
+  <img class="still" src="/images/forma.webp" width="1360" height="1360" fetchpriority="high" alt="A single pleated vermilion ribbon twists through itself, suspended above a pale surface."/>
+  <canvas class="sculpture" hidden role="img" aria-label="Forma, a three-dimensional audio sculpture. Drag or use the arrow keys to turn it. Press Home to reset."></canvas>
+</div>
+<div class="studio-tools" hidden>
+  <button data-reset aria-label="Reset rotation" title="Reset rotation"><Icon name="rotate"/></button>
+  <button data-save>Save frame <Icon name="download"/></button>
+  <a download hidden href={release.artwork}>Cover art <Icon name="download"/></a>
+  <button data-exit aria-label="Exit art mode"><Icon name="close"/></button>
+</div>
+<div class="studio-caption" hidden>
+  <span role="heading" aria-level="1">{release.title} <i>by</i> {release.artist}</span>
+  <span class="small">Drag to rotate</span>
+</div>
+<script>
+  import '../scripts/artwork';
+</script>

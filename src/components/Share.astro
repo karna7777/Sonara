@@ -1,0 +1,48 @@
+---
+import Icon from './Icon.astro';
+---
+<dialog id="share" aria-labelledby="share-heading">
+  <form method="dialog"><button aria-label="Close share dialog"><Icon name="close"/></button></form>
+  <h2 id="share-heading">Share Forma</h2>
+  <div class="copy">
+    <input type="text" readonly aria-label="Release link"/>
+    <button data-copy>Copy link <Icon name="link"/></button>
+  </div>
+  <button data-native hidden>More sharing options <Icon name="outward"/></button>
+  <p role="status" aria-live="polite"></p>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#share')!;
+  const input = dialog.querySelector('input')!;
+  const status = dialog.querySelector('p')!;
+  const native = dialog.querySelector<HTMLButtonElement>('[data-native]')!;
+  const share = document.querySelector<HTMLButtonElement>('[data-share]')!;
+  share.hidden = false;
+  native.hidden = !navigator.share;
+  share.onclick = () => {
+    input.value = new URL(location.pathname, location.origin).href;
+    status.textContent = '';
+    dialog.showModal();
+  };
+  input.onclick = () => input.select();
+  dialog.querySelector<HTMLButtonElement>('[data-copy]')!.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(input.value);
+      status.textContent = 'Link copied';
+    } catch {
+      input.select();
+      status.textContent = 'Copy the selected link to share.';
+    }
+  };
+  native.onclick = async () => {
+    try {
+      await navigator.share({title:'Forma — Sonara', url:input.value});
+    } catch (e) {
+      if (!(e instanceof Error && e.name === 'AbortError')) status.textContent = 'Use the link above to share.';
+    }
+  };
+  dialog.onclick = (e) => {
+    const box = dialog.getBoundingClientRect();
+    if (e.target === dialog && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) dialog.close();
+  };
+</script>

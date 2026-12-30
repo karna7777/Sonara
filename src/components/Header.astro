@@ -1,15 +1,13 @@
 ---
-const levels = [4, 10, 16, 8, 14, 20, 10, 5];
+import Icon from './Icon.astro';
 ---
-<a class="skip" href="#story">Skip to film details</a>
-<header id="mast">
-  <a class="identity" href="#arrival" aria-label="Sonara home"><img src="/sonara.svg" width="41" height="41" alt=""/></a>
-  <nav aria-label="Main" class="micro">
-    <a href="#story">The film</a><a href="#trailer">Trailer</a><a href="#credits">Credits</a>
+<header class="mast">
+  <a class="brand" href="#listen" aria-label="Sonara home">
+    <img src="/sonara.svg" width="52" height="42" alt=""/>Sonara
+  </a>
+  <nav aria-label="Release">
+    <a href="#about">About</a>
+    <a href="#credits">Credits</a>
+    <button type="button" data-share hidden>Share <Icon name="outward"/></button>
   </nav>
-  <button class="sound micro" aria-label="Sound off" aria-pressed="false" hidden>
-    <span class="levels" aria-hidden="true">{levels.map((level, i) => <i style={`height:${level}px; animation-delay:-${i * .167}s`}></i>)}</span>
-    <span>Sound <span data-setting>off</span></span>
-  </button>
-  <audio id="atmosphere" loop preload="none" src="/media/shore.m4a"></audio>
 </header>

@@ -1,39 +1,54 @@
 ---
-import {film} from '../content/film';
+import {release} from '../content/release';
 import Header from '../components/Header.astro';
-import FrameSequence from '../components/FrameSequence.astro';
-import Story from '../components/chapters/Story.astro';
-import Premiere from '../components/chapters/Premiere.astro';
-import Credits from '../components/chapters/Credits.astro';
-import FinalTransmission from '../components/chapters/FinalTransmission.astro';
+import Artwork from '../components/Artwork.astro';
+import Player from '../components/Player.astro';
+import Icon from '../components/Icon.astro';
+import Notes from '../components/Notes.astro';
+import Share from '../components/Share.astro';
 import '../styles/base.css';
-import '../styles/sequence.css';
-import '../styles/release.css';
 import '../styles/player.css';
+import '../styles/notes.css';
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <meta name="theme-color" content="#080b0c"/>
-    <title>SONARA — A psychological sci-fi short film</title>
-    <meta name="description" content={film.description}/>
-    <meta property="og:title" content="SONARA — Concept trailer"/>
-    <meta property="og:description" content={film.description}/>
-    <meta property="og:image" content={Astro.site ? new URL('/images/sonara.jpg', Astro.site).href : '/images/sonara.jpg'}/>
-    <meta property="og:type" content="video.movie"/>
+    <meta name="theme-color" content="#f5f4ef"/>
+    <title>Forma — A single by Sonara</title>
+    <meta name="description" content={release.description}/>
+    <meta property="og:title" content="Forma — Sonara"/>
+    <meta property="og:description" content={release.description}/>
+    <meta property="og:image" content={Astro.site ? new URL('/images/share.jpg', Astro.site).href : '/images/share.jpg'}/>
+    <meta property="og:type" content="music.song"/>
     <link rel="icon" type="image/svg+xml" href="/sonara.svg"/>
     <link rel="preload" href="/fonts/newsreader-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
   </head>
   <body>
-    <Header/>
     <main>
-      <FrameSequence/>
-      <Story/>
-      <Premiere/>
-      <Credits/>
-      <FinalTransmission/>
+      <section class="hero" id="listen" aria-labelledby="title">
+        <Header/>
+        <div class="track">
+          <div class="title-block">
+            <p class="small new"><span class="dot"></span>New single</p>
+            <h1 id="title">{release.title}</h1>
+            <p class="artist"><em>by</em> {release.artist}</p>
+          </div>
+          <Player/>
+        </div>
+        <Artwork/>
+        <div class="hero-foot">
+          <a href="#about"><Icon name="down"/> Release details</a>
+          <button data-expand hidden><Icon name="expand"/> Art mode</button>
+        </div>
+      </section>
+      <div class="below"><Notes/></div>
     </main>
+    <div class="dock" hidden>
+      <button data-play aria-label="Play Forma"><Icon name="play"/><Icon name="pause"/></button>
+      <a href="#listen">Forma <span data-time>0:00</span></a>
+    </div>
+    <Share/>
   </body>
 </html>

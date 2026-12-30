@@ -6,14 +6,16 @@ const paths = {
   up: 'M12 23V2m-7 7 7-7 7 7',
   outward: 'M4 20 20 4M5 4h15v15',
   download: 'M12 2v14m-6-6 6 6 6-6M3 17v4h18v-4',
-  volume: 'M3 9h4l5-5v16l-5-5H3ZM16 9q3 3 0 6m3-9q6 6 0 12',
-  muted: 'M3 9h4l5-5v16l-5-5H3Zm13 0 6 6m0-6-6 6',
+  volume: 'M2 9h4l6-5v16l-6-5H2ZM16 8.5q3 3.5 0 7m3-10.5q6 7 0 14',
+  muted: 'M2 9h4l6-5v16l-6-5H2ZM16 9l6 6m0-6-6 6',
   expand: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
-  collapse: 'M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6',
+  close: 'M4 4l16 16M4 20 20 4',
   link: 'M10 6 12 4a6 6 0 0 1 8 8l-3 3M14 18l-2 2a6 6 0 0 1-8-8l3-3m1 7 8-8',
+  repeat: 'M3 11v-1a4 4 0 0 1 4-4h13l-4-4m0 8 4-4M21 13v1a4 4 0 0 1-4 4H4l4 4m0-8-4 4',
+  rotate: 'M3 11a9 9 0 1 1 2 7M3 4v7h7',
 };
 interface Props { name: keyof typeof paths }
 const { name } = Astro.props;
 const solid = name === 'play' || name === 'pause';
 ---
-<svg class={name} width="24" height="24" viewBox="0 0 24 24" fill={solid ? 'currentColor' : 'none'} stroke="currentColor" stroke-width={solid ? 0 : 1.5} aria-hidden="true"><path d={paths[name]}/></svg>
+<svg class={name} width="24" height="24" viewBox="0 0 24 24" fill={solid ? 'currentColor' : 'none'} stroke="currentColor" stroke-width={solid ? 0 : 1.65} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>

@@ -1,0 +1,36 @@
+---
+import Icon from './Icon.astro';
+import {release} from '../content/release';
+---
+<section id="about" class="notes" aria-labelledby="notes-title">
+  <div class="edition" aria-hidden="true">
+    <div class="vinyl"></div>
+    <img loading="lazy" src="/images/sleeve.webp" width="960" height="960" alt=""/>
+  </div>
+  <div class="liner">
+    <h2 class="small" id="notes-title">About the single</h2>
+    <p class="intro">A single pluck, suspended. <em>Then the rhythm takes shape.</em></p>
+    <p>Forma moves from glassy, isolated notes into a shuffle of percussion and strings. The cover moves with it. Bass opens the folds, the strings twist them, and the highest notes catch the light.</p>
+    <dl class="facts">
+      <div><dt>Released</dt><dd>{release.released}</dd></div>
+      <div><dt>Genre</dt><dd>{release.genre}</dd></div>
+      <div><dt>Format</dt><dd>Digital single</dd></div>
+    </dl>
+    <div class="downloads">
+      <a download href={release.audio}>Download MP3 <Icon name="download"/></a>
+      <a download href={release.artwork}>Cover art <Icon name="download"/></a>
+    </div>
+  </div>
+</section>
+<section id="credits" class="credits" aria-labelledby="credits-title">
+  <h2 id="credits-title">Credits</h2>
+  <div>
+    <dl>
+      <div><dt>Artist project</dt><dd>Sonara</dd></div>
+      <div><dt>Music generation</dt><dd>OpenAI Sound</dd></div>
+      <div><dt>Cover &amp; motion</dt><dd>Custom WebGL sculpture</dd></div>
+    </dl>
+    <p>Forma is an original AI-assisted instrumental released under the Sonara project name.</p>
+  </div>
+</section>
+<footer><span class="small">Sonara &nbsp; / &nbsp; {release.year}</span><a href="#listen">Back to top <Icon name="up"/></a></footer>
